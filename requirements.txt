@@ -50,6 +50,7 @@ Stage 4 - Resolve Conflicts:
 - Calculate combined similarity:
   Score = 0.6 × Content Similarity + 0.4 × Context Similarity
 - Select the best matches exceeding a similarity threshold.
+(WIP tommy vo)
 
 Stage 5 - Detect Line Splits:
 - Identify unmatched lines.
@@ -69,7 +70,7 @@ EV-03: Evaluate the implementation using the new dataset.
 EV-04: Evaluate the implementation using existing datasets.
 
 The presentation mentions Reiss, Eclipse, and NetBeans benchmarks, but does not explicitly require all three.
-
+(bonus mark)
 
 4. BUG-INTRODUCING CHANGE DETECTION
 
