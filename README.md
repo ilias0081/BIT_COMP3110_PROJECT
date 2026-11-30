@@ -12,11 +12,12 @@ BIT_COMP3110_PROJECT/
 |-- src/
 |   `-- lhdiff/              # Python implementation
 |       |-- __init__.py
+|       |-- main.py          # Coordinate matching and similarity functions
 |       |-- preprocessing.py # Normalize lines
 |       |-- unchanged.py     # Detect unchanged lines using diff
-|       |-- similarity.py    # Content/context similarity and Simhash helpers
+|       |-- similarity.py    # Context similarity and Simhash helpers
 |       |-- candidates.py    # Generate candidate line matches
-|       |-- matching.py      # Resolve conflicting matches
+|       |-- matching.py      # Content similarity and conflict resolution
 |       |-- line_splits.py   # Detect one-to-many line mappings
 |       `-- tracker.py       # Coordinate the line-tracking pipeline
 |-- datasets/

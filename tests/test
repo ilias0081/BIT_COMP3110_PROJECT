@@ -1,0 +1,15 @@
+"""lines = [
+    "Initialize application",
+    "Load configuration",
+    "Connect to database",
+    "Start server",
+    "Display dashboard",
+    "Load user profile",
+    "Authenticate user",
+    "Show user settings"
+]
+
+preceding, following = extract_context(lines, 4)
+
+print("Preceding:", preceding)
+print("Following:", following)"""
