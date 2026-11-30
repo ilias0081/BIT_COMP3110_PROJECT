@@ -1,0 +1,17 @@
+function loadUser(cache, userId) {
+    const key = userKey(userId);
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const result = fetchUser(userId);
+    store(key, result);
+    return result;
+}
+
+function loadTeam(cache, teamId) {
+    const key = teamKey(teamId);
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const result = fetchTeam(teamId);
+    store(key, result);
+    return result;
+}

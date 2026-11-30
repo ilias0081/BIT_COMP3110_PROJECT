@@ -1,0 +1,5 @@
+def load_report(path):
+    report = parse_csv(path)
+    legacy_cleanup(report)
+    status = "ready"
+    return report
