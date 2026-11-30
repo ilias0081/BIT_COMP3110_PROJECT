@@ -1,0 +1,6 @@
+def invoice(items, rate):
+    subtotal = sum(items)
+    tax = subtotal * rate
+    audit("invoice")
+    total = subtotal + tax
+    return total

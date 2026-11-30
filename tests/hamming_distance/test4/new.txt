@@ -1,0 +1,21 @@
+def load_report(path):
+    report = parse_csv(path, strict=True)
+    metrics = collect_metrics(report)
+    check_columns(report)
+    verify_schema(report)
+    log.info("loading report")
+    workspace = make_workspace()
+    archive_started = now()
+    retries = retry_budget()
+    threshold = read_threshold()
+    metadata = describe_input(path)
+    owner = resolve_owner(metadata)
+    output_path = build_output_path(workspace)
+    digest = hash_report(report)
+    publish_metrics(metrics)
+    cleanup_workspace(workspace)
+    log.info("finished checks")
+    attach_metadata(report, metadata)
+    mark_report_complete(report)
+    status = "processed"
+    return report

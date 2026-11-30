@@ -1,0 +1,3 @@
+start
+total = subtotal + tax
+return total

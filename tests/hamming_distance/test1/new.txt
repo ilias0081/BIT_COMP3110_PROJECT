@@ -1,0 +1,4 @@
+start
+total = subtotal - tax
+log_status()
+return total
