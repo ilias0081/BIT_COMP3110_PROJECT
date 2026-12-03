@@ -17,27 +17,3 @@ def unix_diff(old_lines: list[str], new_lines: list[str]) -> dict:
             result["unmatched_new"].extend(range(a + 1, b + 1))
 
     return result
-
-
-if __name__ == "__main__":
-    import argparse
-    from pathlib import Path
-
-    parser = argparse.ArgumentParser(
-        description="Find unchanged lines and collect unmatched line numbers."
-    )
-    parser.add_argument("old_file", type=Path)
-    parser.add_argument("new_file", type=Path)
-    args = parser.parse_args()
-
-    try:
-        old_lines = args.old_file.read_text(encoding="utf-8").splitlines()
-        new_lines = args.new_file.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError) as error:
-        parser.exit(1, f"Error: {error}\n")
-
-    result = unix_diff(old_lines, new_lines)
-    for old_number, new_number in result["matches"]:
-        print(f"{old_number}-{new_number}")
-    print("Unmatched old:", result["unmatched_old"])
-    print("Unmatched new:", result["unmatched_new"])

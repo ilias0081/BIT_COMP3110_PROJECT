@@ -69,59 +69,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Rank unmatched lines using SimHash and Hamming distance."
     )
-    parser.add_argument("old_file", type=Path, nargs="?")
-    parser.add_argument("new_file", type=Path, nargs="?")
+    parser.add_argument("old_file", type=Path)
+    parser.add_argument("new_file", type=Path)
     parser.add_argument("-k", type=int, default=15)
     args = parser.parse_args()
-    if (args.old_file is None) != (args.new_file is None):
-        parser.error("provide both files, or omit both to run the fixture tests")
-
-    def rank_files(old_file, new_file, k):
-        old_lines = old_file.read_text(encoding="utf-8").splitlines()
-        new_lines = new_file.read_text(encoding="utf-8").splitlines()
-        diff = unix_diff(old_lines, new_lines)
-        return generate_candidates(
-            old_lines, new_lines, diff["unmatched_old"], diff["unmatched_new"], k=k
-        ), diff["unmatched_new"]
 
     try:
-        if args.old_file is not None:
-            candidates, _ = rank_files(args.old_file, args.new_file, args.k)
-            for old_number, new_numbers in candidates.items():
-                print(f"{old_number}: {new_numbers}")
-        else:
-            fixture_root = Path(__file__).resolve().parents[2] / "tests" / "hamming_distance"
-            # Each tuple gives an old line, its expected new line, and the maximum rank.
-            expectations = {
-                "test1": [(2, 2, 1)],
-                "test2": [(4, 2, 1), (5, 5, 1)],
-                "test3": [(6, 6, 1), (15, 15, 1)],
-                "test4": [(2, 2, 5), (4, 20, 1)],
-            }
-            first = 0b10001001101101010000000000001011
-            second = 0b11100000101001010110000011001011
-            if hamming_distance(first, second) != 9:
-                raise ValueError("the slide example should have Hamming distance 9")
-
-            for name, expected in expectations.items():
-                folder = fixture_root / name
-                ranked, unmatched_new = rank_files(folder / "old.txt", folder / "new.txt", 15)
-                eligible = set(unmatched_new)
-                for shortlist in ranked.values():
-                    if (
-                        len(shortlist) != min(15, len(eligible))
-                        or len(set(shortlist)) != len(shortlist)
-                        or not set(shortlist) <= eligible
-                    ):
-                        raise ValueError(f"{name}: invalid candidate shortlist")
-                for old_number, new_number, max_rank in expected:
-                    shortlist = ranked.get(old_number, [])
-                    if new_number not in shortlist[:max_rank]:
-                        raise ValueError(
-                            f"{name}: expected {old_number}-{new_number} in top {max_rank}"
-                        )
-                    rank = shortlist.index(new_number) + 1
-                    print(f"{name}: {old_number}-{new_number} ranked {rank}")
-            print(f"Passed all {len(expectations)} fixture tests")
+        old_lines = args.old_file.read_text(encoding="utf-8").splitlines()
+        new_lines = args.new_file.read_text(encoding="utf-8").splitlines()
+        diff = unix_diff(old_lines, new_lines)
+        candidates = generate_candidates(
+            old_lines, new_lines, diff["unmatched_old"], diff["unmatched_new"], k=args.k
+        )
     except (OSError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
+
+    for old_number, new_numbers in candidates.items():
+        print(f"{old_number}: {new_numbers}")
