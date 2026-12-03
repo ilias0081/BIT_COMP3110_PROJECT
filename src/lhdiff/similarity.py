@@ -68,10 +68,16 @@ def _simhash(lines: Iterable[str], width: int) -> int:
 
 # Using cosine similarity for conflicts
 
-def extract_context(lines, line_index):
+def extract_context(lines, line_index, *, window: int = 4):
+    if isinstance(window, bool) or not isinstance(window, int):
+        raise TypeError("window must be an integer")
+    if window < 0:
+        raise ValueError("window must be non-negative")
 
-    preceding_lines = lines[max(0, line_index - 4):line_index]
-    following_lines = lines[line_index + 1:min(line_index + 5, len(lines))]
+    preceding_lines = lines[max(0, line_index - window):line_index]
+    following_lines = lines[
+        line_index + 1:min(line_index + window + 1, len(lines))
+    ]
 
     return preceding_lines, following_lines
 
@@ -119,10 +125,10 @@ def create_vocabulary(context1, context2):
 
 #make sure to use the same vocabulary for both contexts when creating vectors.
 #This ensures that the cosine similarity calculation is accurate and reflects the true similarity between the two contexts.
-def contextual_similarity(lines1, index1, lines2, index2):
+def contextual_similarity(lines1, index1, lines2, index2, *, window: int = 4):
 
-    preceding1, following1 = extract_context(lines1, index1)
-    preceding2, following2 = extract_context(lines2, index2)
+    preceding1, following1 = extract_context(lines1, index1, window=window)
+    preceding2, following2 = extract_context(lines2, index2, window=window)
 
     context1 = preceding1 + following1
     context2 = preceding2 + following2
