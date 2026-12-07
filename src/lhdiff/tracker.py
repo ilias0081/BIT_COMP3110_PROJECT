@@ -75,7 +75,11 @@ def track_files(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse CLI arguments and display line mappings between two files."""
+    """Parse CLI arguments and display line mappings between two files.
+
+    Contract: (list[str] | None) -> int
+    Effects: Reads both files and prints mappings to stdout; exits with status 1 on read errors
+    """
     import argparse
 
     parser = argparse.ArgumentParser(description="Map source lines across two files.")

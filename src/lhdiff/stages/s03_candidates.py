@@ -17,6 +17,11 @@ def hamming_distance(first: int, second: int) -> int:
 
 
 def _line_fingerprints(lines: list[str], number: int) -> tuple[int, int]:
+    """Return the (content, context) SimHash fingerprints of 1-based line number.
+
+    Contract: (list[str], int) -> tuple[int, int]
+    Requires: 1 <= number <= len(lines) (raises ValueError otherwise)
+    """
     if not 1 <= number <= len(lines):
         raise ValueError(f"line number {number} is outside the file")
     index = number - 1

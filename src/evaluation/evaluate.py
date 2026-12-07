@@ -14,6 +14,12 @@ from src.lhdiff.tracker import track_lines
 def _read_contributed(
     xml_path: Path,
 ) -> tuple[Path, Path, list[tuple[int, set[int]]]]:
+    """Return the old/new file paths and expected mappings described by xml_path.
+
+    Contract: (Path) -> tuple[Path, Path, list[tuple[int, set[int]]]]
+    Requires: xml_path is an instructor (TEST) or contributed mapping XML file
+    Effects: Reads xml_path; raises ValueError if an instructor file has no checked version 2
+    """
     root = ET.parse(xml_path).getroot()
     if root.tag == "TEST":
         suffix = Path(root.attrib["FILE"]).suffix
@@ -45,6 +51,10 @@ def load_xml_mappings(xml_path: Path) -> tuple[Path, Path, list[tuple[int, int]]
 
 
 def _locations(version: ET.Element) -> list[tuple[int, set[int]]]:
+    """Return (orig_line, accepted_new_lines) pairs from a VERSION element, including ALT targets.
+
+    Contract: (Element) -> list[tuple[int, set[int]]]
+    """
     return [
         (int(row.attrib["ORIG"]), {int(target.attrib["NEW"]) for target in (row, *row.findall("ALT"))})
         for row in version.findall("LOCATION")
@@ -70,6 +80,11 @@ def evaluate_pair(
 
 
 def _build_metrics(total: int, correct: int) -> dict:
+    """Return total, correct, incorrect and accuracy (percent) counts.
+
+    Contract: (int, int) -> dict
+    Requires: 0 <= correct <= total
+    """
     incorrect = total - correct
     accuracy = (correct / total * 100.0) if total else 0.0
     return {
@@ -81,6 +96,10 @@ def _build_metrics(total: int, correct: int) -> dict:
 
 
 def _with_combined(summaries: list[dict]) -> list[dict]:
+    """Return summaries with a Combined row appended when there is more than one.
+
+    Contract: (list[dict]) -> list[dict]
+    """
     rows = list(summaries)
     if len(summaries) > 1:
         rows.append({
@@ -94,6 +113,12 @@ def _with_combined(summaries: list[dict]) -> list[dict]:
 
 
 def _evaluate_comparison(name, old_path, new_path, expected, *, scorer, threshold):
+    """Score track_lines() predictions for one file pair against expected mappings.
+
+    Contract: (str, Path, Path, list[tuple[int, set[int]]], scorer=str, threshold=float) -> dict
+    Requires: scorer in SCORERS; 0 <= threshold <= 1
+    Effects: Reads old_path and new_path
+    """
     old_lines = old_path.read_text(encoding="utf-8", errors="replace").splitlines()
     new_lines = new_path.read_text(encoding="utf-8", errors="replace").splitlines()
 
@@ -149,6 +174,11 @@ def evaluate_dataset(
 
 
 def _git_commit() -> str:
+    """Return the short hash of the current HEAD, or 'unknown' outside a git repo.
+
+    Contract: () -> str
+    Effects: Runs git rev-parse
+    """
     try:
         return subprocess.check_output(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -205,7 +235,12 @@ def format_report(
     scorer: str,
     threshold: float,
 ) -> tuple[str, list[dict]]:
-    """Run dataset evaluations and format the summary report text."""
+    """Run dataset evaluations and format the summary report text.
+
+    Contract: (list[Path], scorer=str, threshold=float) -> tuple[str, list[dict]]
+    Requires: each dataset directory exists; scorer in SCORERS; 0 <= threshold <= 1
+    Effects: Reads every XML and file pair in datasets
+    """
     summaries = []
     report = []
     for ds_path in datasets:
@@ -232,7 +267,11 @@ def format_report(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse CLI arguments, print evaluation results, and optionally save logs."""
+    """Parse CLI arguments, print evaluation results, and optionally save logs.
+
+    Contract: (list[str] | None) -> int
+    Effects: Prints the report; writes --output and appends to --log when given
+    """
     import argparse
 
     parser = argparse.ArgumentParser(

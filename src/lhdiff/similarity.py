@@ -192,6 +192,11 @@ def select_best_match(matches, threshold: float = DEFAULT_THRESHOLD):
 
 
 def _simhash(lines: Iterable[str], width: int) -> int:
+    """Return the width-bit SimHash of all tokens in lines (0 if there are none).
+
+    Contract: (Iterable[str], int) -> int
+    Requires: width is a positive int (raises TypeError / ValueError otherwise)
+    """
     if isinstance(width, bool) or not isinstance(width, int):
         raise TypeError("width must be an integer")
     if width <= 0:

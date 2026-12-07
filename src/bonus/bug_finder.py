@@ -94,6 +94,11 @@ def trace_line_origin(
     file_cache: dict[str, list[str] | None] = {}
 
     def read_cached(commit: str) -> list[str] | None:
+        """Return file_path's lines at commit, reading each commit from git at most once.
+
+        Contract: (str) -> list[str] | None
+        Effects: Fills file_cache; runs git show on a cache miss
+        """
         if commit not in file_cache:
             file_cache[commit] = _read_file_at_commit(repo_path, commit, file_path)
         return file_cache[commit]
@@ -194,6 +199,11 @@ def _trace_single_line(
     threshold: float,
     line_tracker: LineTracker,
 ) -> tuple[str, int]:
+    """Follow one line back through history while its normalized text stays unchanged.
+
+    Contract: (list[str], int, Callable, scorer=str, threshold=float, line_tracker=LineTracker) -> tuple[str, int]
+    Requires: history is newest-first and non-empty; start_line is 1-based
+    """
     curr_line = start_line
     origin_commit = history[-1]
     origin_line = curr_line
@@ -229,6 +239,11 @@ def _trace_single_line(
 
 
 def _run_git(repo_path: Path, args: list[str]) -> str:
+    """Run a git command in repo_path and return its stdout.
+
+    Contract: (Path, list[str]) -> str
+    Effects: Runs a git subprocess; raises CalledProcessError on failure
+    """
     return subprocess.check_output(
         ["git", *args],
         cwd=repo_path,
@@ -238,6 +253,11 @@ def _run_git(repo_path: Path, args: list[str]) -> str:
 
 
 def _read_file_at_commit(repo_path: Path, commit: str, file_path: str) -> list[str] | None:
+    """Return file_path's lines at commit, or None if it does not exist there.
+
+    Contract: (Path, str, str) -> list[str] | None
+    Effects: Runs git show in repo_path
+    """
     try:
         content = _run_git(repo_path, ["show", f"{commit}:{file_path}"])
         return content.splitlines()
@@ -246,11 +266,20 @@ def _read_file_at_commit(repo_path: Path, commit: str, file_path: str) -> list[s
 
 
 def _commit_subject(repo_path: Path, commit: str) -> str:
+    """Return the one-line subject of commit.
+
+    Contract: (Path, str) -> str
+    Effects: Runs git log in repo_path
+    """
     return _run_git(repo_path, ["log", "-1", "--format=%s", commit]).strip()
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse CLI arguments and report candidate bug-introducing commits."""
+    """Parse CLI arguments and report candidate bug-introducing commits.
+
+    Contract: (list[str] | None) -> int
+    Effects: Runs git subprocesses in the target repo and prints results to stdout
+    """
     import argparse
 
     parser = argparse.ArgumentParser(
