@@ -21,6 +21,8 @@ DEFAULT_SIMHASH_WIDTH = 32
 DEFAULT_THRESHOLD = 0.55  # tuned levenshtein operating point (see docs/project-report.md §8)
 _TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]")
 
+# Stage 4 content scorers. The pipeline default is "levenshtein"
+# (Levenshtein.normalized_similarity), the scorer behind the tuned 0.55 threshold.
 SCORERS = {
     "levenshtein": Levenshtein.normalized_similarity,
     "damerau_levenshtein": DamerauLevenshtein.normalized_similarity,
@@ -36,6 +38,63 @@ SCORERS = {
     "qratio": lambda s1, s2: fuzz.QRatio(s1, s2) / 100.0,
     "wratio": lambda s1, s2: fuzz.WRatio(s1, s2) / 100.0,
 }
+
+
+# --- Stage 3: SimHash fingerprints for candidate generation ---
+
+
+def extract_context(lines: list[str], line_index: int, *, window: int = 4):
+    """Return up to `window` preceding and following neighbor lines around line_index.
+
+    Contract: (list[str], int, window=int) -> tuple[list[str], list[str]]
+    Requires: isinstance(window, int) and window >= 0
+    """
+    if isinstance(window, bool) or not isinstance(window, int):
+        raise TypeError("window must be an integer")
+    if window < 0:
+        raise ValueError("window must be non-negative")
+
+    preceding_lines = lines[max(0, line_index - window):line_index]
+    following_lines = lines[
+        line_index + 1:min(line_index + window + 1, len(lines))
+    ]
+    return preceding_lines, following_lines
+
+
+def _simhash(lines: Iterable[str], width: int) -> int:
+    """Return the width-bit SimHash of all tokens in lines (0 if there are none).
+
+    Contract: (Iterable[str], int) -> int
+    Requires: width is a positive int (raises TypeError / ValueError otherwise)
+    """
+    if isinstance(width, bool) or not isinstance(width, int):
+        raise TypeError("width must be an integer")
+    if width <= 0:
+        raise ValueError("width must be positive")
+
+    token_counts = Counter(
+        match.group() for line in lines for match in _TOKEN_PATTERN.finditer(line)
+    )
+    if not token_counts:
+        return 0
+
+    byte_width = (width + 7) // 8
+    votes = [0] * width
+    for token, count in token_counts.items():
+        digest = shake_256(token.encode("utf-8")).digest(byte_width)
+        for bit in range(width):
+            byte_index, offset = divmod(bit, 8)
+            if digest[byte_index] & (1 << offset):
+                votes[bit] += count
+            else:
+                votes[bit] -= count
+
+    fingerprint = bytearray(byte_width)
+    for bit, vote in enumerate(votes):
+        if vote > 0:
+            byte_index, offset = divmod(bit, 8)
+            fingerprint[byte_index] |= 1 << offset
+    return int.from_bytes(fingerprint, "little")
 
 
 def content_fingerprint(line: str, *, width: int = DEFAULT_SIMHASH_WIDTH) -> int:
@@ -60,12 +119,7 @@ def context_fingerprint(
     return _simhash(context_lines, width)
 
 
-def levenshtein_distance(s1: str, s2: str) -> int:
-    """Return the Levenshtein edit distance between s1 and s2.
-
-    Contract: (str, str) -> int
-    """
-    return Levenshtein.distance(s1, s2)
+# --- Stage 4: content similarity (RapidFuzz) ---
 
 
 def content_similarity(s1: str, s2: str, *, scorer: str = "levenshtein") -> float:
@@ -82,22 +136,7 @@ def content_similarity(s1: str, s2: str, *, scorer: str = "levenshtein") -> floa
     return float(SCORERS[scorer](s1, s2))
 
 
-def extract_context(lines: list[str], line_index: int, *, window: int = 4):
-    """Return up to `window` preceding and following neighbor lines around line_index.
-
-    Contract: (list[str], int, window=int) -> tuple[list[str], list[str]]
-    Requires: isinstance(window, int) and window >= 0
-    """
-    if isinstance(window, bool) or not isinstance(window, int):
-        raise TypeError("window must be an integer")
-    if window < 0:
-        raise ValueError("window must be non-negative")
-
-    preceding_lines = lines[max(0, line_index - window):line_index]
-    following_lines = lines[
-        line_index + 1:min(line_index + window + 1, len(lines))
-    ]
-    return preceding_lines, following_lines
+# --- Stage 4: context similarity (cosine over +/-4 neighbor lines) ---
 
 
 def create_vocabulary(context1: list[str], context2: list[str]) -> list[str]:
@@ -159,6 +198,9 @@ def contextual_similarity(
     return cosine_similarity(vector1, vector2)
 
 
+# --- Stage 4: combined score and threshold ---
+
+
 def combined_similarity(content_score: float, context_score: float) -> float:
     """Combine content (0.6) and context (0.4) similarity scores.
 
@@ -174,54 +216,3 @@ def meets_threshold(score: float, threshold: float = DEFAULT_THRESHOLD) -> bool:
     Requires: 0.0 <= threshold <= 1.0
     """
     return score >= threshold
-
-
-def select_best_match(matches, threshold: float = DEFAULT_THRESHOLD):
-    """Return the highest-scoring (candidate, score) pair meeting threshold, or None.
-
-    Contract: (Iterable[tuple[Any, float]], float) -> tuple[Any, float] | None
-    Requires: 0.0 <= threshold <= 1.0
-    """
-    best_matches = [
-        match for match in matches
-        if meets_threshold(match[1], threshold)
-    ]
-    if not best_matches:
-        return None
-    return max(best_matches, key=lambda match: match[1])
-
-
-def _simhash(lines: Iterable[str], width: int) -> int:
-    """Return the width-bit SimHash of all tokens in lines (0 if there are none).
-
-    Contract: (Iterable[str], int) -> int
-    Requires: width is a positive int (raises TypeError / ValueError otherwise)
-    """
-    if isinstance(width, bool) or not isinstance(width, int):
-        raise TypeError("width must be an integer")
-    if width <= 0:
-        raise ValueError("width must be positive")
-
-    token_counts = Counter(
-        match.group() for line in lines for match in _TOKEN_PATTERN.finditer(line)
-    )
-    if not token_counts:
-        return 0
-
-    byte_width = (width + 7) // 8
-    votes = [0] * width
-    for token, count in token_counts.items():
-        digest = shake_256(token.encode("utf-8")).digest(byte_width)
-        for bit in range(width):
-            byte_index, offset = divmod(bit, 8)
-            if digest[byte_index] & (1 << offset):
-                votes[bit] += count
-            else:
-                votes[bit] -= count
-
-    fingerprint = bytearray(byte_width)
-    for bit, vote in enumerate(votes):
-        if vote > 0:
-            byte_index, offset = divmod(bit, 8)
-            fingerprint[byte_index] |= 1 << offset
-    return int.from_bytes(fingerprint, "little")
