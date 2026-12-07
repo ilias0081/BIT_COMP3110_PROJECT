@@ -1,9 +1,11 @@
 import subprocess
 import sys
 import unittest
+from io import StringIO
+from contextlib import redirect_stdout
 from pathlib import Path
 
-from src.lhdiff.tracker import track_lines
+from src.lhdiff.tracker import track_files, track_lines
 
 
 class TrackerTests(unittest.TestCase):
@@ -30,3 +32,21 @@ class TrackerTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(output.splitlines(), ["1-1", "2-3", "3-4", "4-2", "5-5", "6-6"])
+
+    def test_unmatched_old_lines_map_to_minus_one(self):
+        old = ["alpha", "removed line that has no match", "omega"]
+        new = ["alpha", "omega"]
+        self.assertEqual(
+            track_lines(old, new),
+            [(1, 1), (2, -1), (3, 2)],
+        )
+
+    def test_track_files_displays_table_and_returns_mappings(self):
+        tests = Path(__file__).resolve().parent
+        fixture = tests / "hamming_distance" / "test1"
+        buf = StringIO()
+        with redirect_stdout(buf):
+            mappings = track_files(fixture / "old.txt", fixture / "new.txt")
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(lines[0], "Old file line    New file line")
+        self.assertEqual(len(lines) - 1, len(mappings))

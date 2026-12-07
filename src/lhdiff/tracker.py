@@ -1,18 +1,24 @@
 """Run the LHDiff pipeline and report old-to-new line mappings."""
 
 from collections.abc import Iterable
+from pathlib import Path
 
 from .candidates import generate_candidates
 from .line_splits import detect_line_splits
 from .main import resolve_candidates
+from .matching import SCORERS
 from .preprocessing import normalize_lines
 from .unix_diff import unix_diff
 
 
 def track_lines(
-    old_lines: Iterable[str], new_lines: Iterable[str]
+    old_lines: Iterable[str],
+    new_lines: Iterable[str],
+    *,
+    scorer: str = "levenshtein",
+    threshold: float = 0.75,
 ) -> list[tuple[int, int]]:
-    """Return sorted 1-based mappings, with one pair per target of a split."""
+    """Return sorted 1-based mappings, using -1 for unmatched old lines."""
     old = normalize_lines(old_lines)
     new = normalize_lines(new_lines)
 
@@ -20,34 +26,73 @@ def track_lines(
     candidates = generate_candidates(
         old, new, diff["unmatched_old"], diff["unmatched_new"]
     )
-    resolved = resolve_candidates(old, new, candidates, diff["unmatched_new"])
+    resolved = resolve_candidates(
+        old, new, candidates, diff["unmatched_new"],
+        threshold=threshold, scorer=scorer,
+    )
     splits = detect_line_splits(
-        old, new, resolved["unmatched_old"], resolved["unmatched_new"]
+        old, new, resolved["unmatched_old"], resolved["unmatched_new"],
+        threshold=threshold,
     )
 
-    pairs = diff["matches"] + resolved["matches"]
+    pairs = list(diff["matches"]) + list(resolved["matches"])
     pairs.extend(
         (old_number, new_number)
         for old_number, new_numbers in splits.items()
         for new_number in new_numbers
     )
+    for old_number in resolved["unmatched_old"]:
+        if old_number not in splits:
+            pairs.append((old_number, -1))
     return sorted(pairs)
+
+
+def track_files(
+    old_path: str | Path,
+    new_path: str | Path,
+    *,
+    scorer: str = "levenshtein",
+    threshold: float = 0.75,
+) -> list[tuple[int, int]]:
+    """Track lines between two file paths and display the mapping table."""
+    old_lines = Path(old_path).read_text(encoding="utf-8").splitlines()
+    new_lines = Path(new_path).read_text(encoding="utf-8").splitlines()
+    mappings = track_lines(old_lines, new_lines, scorer=scorer, threshold=threshold)
+
+    print("Old file line    New file line")
+    for old_number, new_number in mappings:
+        print(f"{old_number:<16}{new_number:>2}")
+    return mappings
 
 
 if __name__ == "__main__":
     import argparse
-    from pathlib import Path
 
     parser = argparse.ArgumentParser(description="Map source lines across two files.")
     parser.add_argument("old_file", type=Path)
     parser.add_argument("new_file", type=Path)
+    parser.add_argument("--table", action="store_true", help="Display formatted table.")
+    parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
+    parser.add_argument("--threshold", type=float, default=0.75)
     args = parser.parse_args()
 
     try:
-        old_lines = args.old_file.read_text(encoding="utf-8").splitlines()
-        new_lines = args.new_file.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError) as error:
+        if args.table:
+            track_files(
+                args.old_file,
+                args.new_file,
+                scorer=args.scorer,
+                threshold=args.threshold,
+            )
+        else:
+            old_lines = args.old_file.read_text(encoding="utf-8").splitlines()
+            new_lines = args.new_file.read_text(encoding="utf-8").splitlines()
+            for old_number, new_number in track_lines(
+                old_lines,
+                new_lines,
+                scorer=args.scorer,
+                threshold=args.threshold,
+            ):
+                print(f"{old_number}-{new_number}")
+    except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
-
-    for old_number, new_number in track_lines(old_lines, new_lines):
-        print(f"{old_number}-{new_number}")
