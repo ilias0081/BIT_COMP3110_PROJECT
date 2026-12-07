@@ -30,6 +30,17 @@ class MatchingTests(unittest.TestCase):
         # No candidate reaches the threshold, so there is no suitable match.
         self.assertIsNone(matching.select_best_match([("low", 0.5)]))
 
+    def test_content_similarity_supports_all_rapidfuzz_scorers(self):
+        for name in matching.SCORERS:
+            score = matching.content_similarity("return x + y", "return y + x", scorer=name)
+            self.assertGreaterEqual(score, 0.0)
+            self.assertLessEqual(score, 1.0)
+            self.assertEqual(matching.content_similarity("", "", scorer=name), 1.0)
+
+    def test_content_similarity_rejects_unknown_scorer(self):
+        with self.assertRaises(ValueError):
+            matching.content_similarity("a", "b", scorer="does_not_exist")
+
 
 if __name__ == "__main__":
     unittest.main()

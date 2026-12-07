@@ -1,70 +1,44 @@
-"""Resolve candidate conflicts using textual similarity (to be implemented)."""
-# Using levenshtein distance to resolve conflicts. similarlity = 1 - (distance/maxlength)
+"""Content similarity and candidate conflict resolution using RapidFuzz."""
 
-# essentially were gonna make s1 and s2 into an matrix so s1 is row and s2 is column
-def levenshtein_distance(s1, s2):
+from rapidfuzz import fuzz
+from rapidfuzz.distance import Indel, JaroWinkler, Levenshtein
 
-    rows = len(s1) + 1 # counts empty string
-    cols = len(s2) + 1
+SCORERS = {
+    "levenshtein": Levenshtein.normalized_similarity,
+    "indel": Indel.normalized_similarity,
+    "jaro_winkler": JaroWinkler.normalized_similarity,
+    "token_sort": lambda s1, s2: fuzz.token_sort_ratio(s1, s2) / 100.0,
+    "token_set": lambda s1, s2: fuzz.token_set_ratio(s1, s2) / 100.0,
+    "wratio": lambda s1, s2: fuzz.WRatio(s1, s2) / 100.0,
+}
 
-    matrix = [[0 for x in range(cols)] for x in range(rows)]
 
-    for i in range(rows):
-        matrix[i][0] = i
+def levenshtein_distance(s1: str, s2: str) -> int:
+    """Return the Levenshtein edit distance between two strings."""
+    return Levenshtein.distance(s1, s2)
 
-    for j in range(cols):
-        matrix[0][j] = j
 
-# operations deletion, insertion, substitution
-    for i in range(1, rows):
-        for j in range(1, cols):
-
-            if s1[i - 1] == s2[j - 1]:
-                cost = 0
-            else:
-                cost = 1
-
-            deletion = matrix[i - 1][j] + 1
-            insertion = matrix[i][j - 1] + 1
-            substitution = matrix[i - 1][j - 1] + cost
-
-            matrix[i][j] = min(deletion, insertion, substitution)
-
-    return matrix[rows - 1][cols - 1]
-
-def content_similarity(s1, s2):
-
-    distance = levenshtein_distance(s1, s2)
-
-    max_length = max(len(s1), len(s2))
-
-    if max_length == 0:
+def content_similarity(s1: str, s2: str, *, scorer: str = "levenshtein") -> float:
+    """Return a normalized [0.0, 1.0] similarity score using RapidFuzz."""
+    if scorer not in SCORERS:
+        valid = ", ".join(sorted(SCORERS))
+        raise ValueError(f"Unknown scorer {scorer!r}; choose from: {valid}")
+    if not s1 and not s2:
         return 1.0
+    return float(SCORERS[scorer](s1, s2))
 
-    return 1 - (distance / max_length)
 
-def meets_threshold(score, threshold=0.75):
-
+def meets_threshold(score: float, threshold: float = 0.75) -> bool:
+    """Return True if score meets or exceeds threshold."""
     return score >= threshold
 
-def select_best_match(matches, threshold=0.75):
 
+def select_best_match(matches, threshold: float = 0.75):
+    """Return the highest-scoring (candidate, score) pair meeting threshold."""
     best_matches = [
         match for match in matches
         if meets_threshold(match[1], threshold)
     ]
-
     if not best_matches:
         return None
-
     return max(best_matches, key=lambda match: match[1])
-
-# testing
-
-# s1 = "cat"
-# s2 = "bat"
-
-# print("distance:", levenshtein_distance(s1, s2))
-# print("similarity:", content_similarity(s1, s2))
-
-#content_score = content_similarity("hello", "hallo") if we have main
