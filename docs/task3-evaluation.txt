@@ -1,0 +1,13 @@
+Instructor (Eclipse)
+  File comparisons: 27
+  Ground-truth mappings: 286
+  Correct: 202
+  Incorrect: 84
+  Accuracy: 70.63%
+
+Contributed
+  File comparisons: 24
+  Ground-truth mappings: 2427
+  Correct: 2379
+  Incorrect: 48
+  Accuracy: 98.02%

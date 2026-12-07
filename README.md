@@ -49,7 +49,24 @@ from bug-fix changes. That extension can be added after the core tracker works.
 Keep expected mappings alongside each evaluation dataset. Store generated
 predictions and evaluation summaries in `results/`.
 
-No third-party dependencies have been selected yet.
+## Task 3 evaluation
+
+From the repository root, install RapidFuzz and run both evaluations.
+
+```powershell
+python -m pip install rapidfuzz==3.14.7
+python -m src.lhdiff.evaluate --output docs/task3-evaluation.txt
+```
+
+The instructor data is in `datasets/existing/eclipseTest/`. The evaluator
+compares version 1 with each later version marked `CHECKED="TRUE"`. The
+contributed data is in `dataset/`. Its XML uses the same annotation format,
+with version 1 corresponding to `old.*` and version 2 to `new.*`.
+
+Each annotated row counts once. A predicted target listed in the row or in
+one of its `ALT` elements earns a correct result. An old line omitted by the
+tracker counts as `-1`. A split annotated across multiple rows is scored
+one row at a time.
 
 ## SimHash fingerprints
 

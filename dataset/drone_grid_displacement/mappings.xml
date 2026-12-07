@@ -1,25 +1,50 @@
-<?xml version='1.0' encoding='utf-8'?>
-<line-mappings old="old.py" new="new.py">
-  <mapping old="1" new="2" />
-  <mapping old="2" new="3" />
-  <mapping old="3" new="4" />
-  <mapping old="4" new="5" />
-  <mapping old="5" new="7" />
-  <mapping old="6" new="6" />
-  <mapping old="7" new="8" />
-  <mapping old="8" new="9" />
-  <mapping old="9" new="13" />
-  <mapping old="10" new="14" />
-  <mapping old="11" new="15" />
-  <mapping old="12" new="16" />
-  <mapping old="13" new="17" />
-  <mapping old="14" new="18" />
-  <mapping old="15" new="10" />
-  <mapping old="16" new="11" />
-  <mapping old="17" new="12" />
-  <mapping old="18" new="19" />
-  <mapping old="19" new="20" />
-  <mapping old="20" new="21" />
-  <mapping old="21" new="22" />
-  <mapping old="22" new="23" />
-</line-mappings>
+<TEST NAME="drone_grid_displacement" FILE="drone_grid_displacement.py">
+  <VERSION NUMBER="1" CHECKED="TRUE">
+    <LOCATION ORIG="1" NEW="1" />
+    <LOCATION ORIG="2" NEW="2" />
+    <LOCATION ORIG="3" NEW="3" />
+    <LOCATION ORIG="4" NEW="4" />
+    <LOCATION ORIG="5" NEW="5" />
+    <LOCATION ORIG="6" NEW="6" />
+    <LOCATION ORIG="7" NEW="7" />
+    <LOCATION ORIG="8" NEW="8" />
+    <LOCATION ORIG="9" NEW="9" />
+    <LOCATION ORIG="10" NEW="10" />
+    <LOCATION ORIG="11" NEW="11" />
+    <LOCATION ORIG="12" NEW="12" />
+    <LOCATION ORIG="13" NEW="13" />
+    <LOCATION ORIG="14" NEW="14" />
+    <LOCATION ORIG="15" NEW="15" />
+    <LOCATION ORIG="16" NEW="16" />
+    <LOCATION ORIG="17" NEW="17" />
+    <LOCATION ORIG="18" NEW="18" />
+    <LOCATION ORIG="19" NEW="19" />
+    <LOCATION ORIG="20" NEW="20" />
+    <LOCATION ORIG="21" NEW="21" />
+    <LOCATION ORIG="22" NEW="22" />
+  </VERSION>
+  <VERSION NUMBER="2" CHECKED="TRUE">
+    <LOCATION ORIG="1" NEW="2" />
+    <LOCATION ORIG="2" NEW="3" />
+    <LOCATION ORIG="3" NEW="4" />
+    <LOCATION ORIG="4" NEW="5" />
+    <LOCATION ORIG="5" NEW="7" />
+    <LOCATION ORIG="6" NEW="6" />
+    <LOCATION ORIG="7" NEW="8" />
+    <LOCATION ORIG="8" NEW="9" />
+    <LOCATION ORIG="9" NEW="13" />
+    <LOCATION ORIG="10" NEW="14" />
+    <LOCATION ORIG="11" NEW="15" />
+    <LOCATION ORIG="12" NEW="16" />
+    <LOCATION ORIG="13" NEW="17" />
+    <LOCATION ORIG="14" NEW="18" />
+    <LOCATION ORIG="15" NEW="10" />
+    <LOCATION ORIG="16" NEW="11" />
+    <LOCATION ORIG="17" NEW="12" />
+    <LOCATION ORIG="18" NEW="19" />
+    <LOCATION ORIG="19" NEW="20" />
+    <LOCATION ORIG="20" NEW="21" />
+    <LOCATION ORIG="21" NEW="22" />
+    <LOCATION ORIG="22" NEW="23" />
+  </VERSION>
+</TEST>
