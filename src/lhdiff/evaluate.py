@@ -59,6 +59,30 @@ def evaluate_pair(
     )
 
 
+def _build_metrics(total: int, correct: int) -> dict:
+    incorrect = total - correct
+    accuracy = (correct / total * 100.0) if total else 0.0
+    return {
+        "total": total,
+        "correct": correct,
+        "incorrect": incorrect,
+        "accuracy": accuracy,
+    }
+
+
+def _with_combined(summaries: list[dict]) -> list[dict]:
+    rows = list(summaries)
+    if len(summaries) > 1:
+        rows.append({
+            "dataset": "Combined",
+            **_build_metrics(
+                sum(s["total"] for s in summaries),
+                sum(s["correct"] for s in summaries),
+            ),
+        })
+    return rows
+
+
 def _evaluate_comparison(name, old_path, new_path, expected, *, scorer, threshold):
     old_lines = old_path.read_text(encoding="utf-8", errors="replace").splitlines()
     new_lines = new_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -68,16 +92,8 @@ def _evaluate_comparison(name, old_path, new_path, expected, *, scorer, threshol
         predicted[old].add(new)
     total = len(expected)
     correct = sum(bool(predicted.get(old, {-1}) & accepted) for old, accepted in expected)
-    incorrect = total - correct
-    accuracy = (correct / total * 100.0) if total else 0.0
 
-    return {
-        "name": name,
-        "total": total,
-        "correct": correct,
-        "incorrect": incorrect,
-        "accuracy": accuracy,
-    }
+    return {"name": name, **_build_metrics(total, correct)}
 
 
 def evaluate_dataset(
@@ -110,18 +126,10 @@ def evaluate_dataset(
                 ))
         if not pairs:
             raise FileNotFoundError(f"No evaluable XML file pairs found in {dataset_dir}")
-    total = sum(p["total"] for p in pairs)
-    correct = sum(p["correct"] for p in pairs)
-    incorrect = total - correct
-    accuracy = (correct / total * 100.0) if total else 0.0
-
     return {
         "dataset": dataset_dir.name,
         "pairs": pairs,
-        "total": total,
-        "correct": correct,
-        "incorrect": incorrect,
-        "accuracy": accuracy,
+        **_build_metrics(sum(p["total"] for p in pairs), sum(p["correct"] for p in pairs)),
     }
 
 
@@ -149,19 +157,7 @@ def log_experiments(
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     commit = _git_commit()
 
-    rows = list(summaries)
-    if len(summaries) > 1:
-        comb_total = sum(s["total"] for s in summaries)
-        comb_correct = sum(s["correct"] for s in summaries)
-        comb_incorrect = comb_total - comb_correct
-        comb_acc = (comb_correct / comb_total * 100.0) if comb_total else 0.0
-        rows.append({
-            "dataset": "Combined",
-            "total": comb_total,
-            "correct": comb_correct,
-            "incorrect": comb_incorrect,
-            "accuracy": comb_acc,
-        })
+    rows = _with_combined(summaries)
 
     with log_path.open("a", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
@@ -223,19 +219,10 @@ if __name__ == "__main__":
     report.append("\n=== Summary ===")
     report.append(f"{'Dataset':<22} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
     report.append("-" * 63)
-    for s in summaries:
+    for s in _with_combined(summaries):
         report.append(
             f"{s['dataset']:<22} {s['total']:>7} {s['correct']:>9} "
             f"{s['incorrect']:>11} {s['accuracy']:>9.2f}%"
-        )
-    if len(summaries) > 1:
-        comb_total = sum(s["total"] for s in summaries)
-        comb_correct = sum(s["correct"] for s in summaries)
-        comb_incorrect = comb_total - comb_correct
-        comb_acc = (comb_correct / comb_total * 100.0) if comb_total else 0.0
-        report.append(
-            f"{'Combined':<22} {comb_total:>7} {comb_correct:>9} "
-            f"{comb_incorrect:>11} {comb_acc:>9.2f}%"
         )
     output = "\n".join(report).lstrip()
     print(output)
