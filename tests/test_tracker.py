@@ -10,13 +10,11 @@ from src.lhdiff.tracker import track_files, track_lines
 
 class TrackerTests(unittest.TestCase):
     def test_combines_normalized_matches_edits_and_splits(self):
-        old = ["BEGIN", "total = subtotal + tax", "alpha beta gamma delta", "end"]
-        new = [" begin ", "total = subtotal - tax", "alpha beta", "gamma delta", "end"]
-        # Pinned to 0.75: at the tuned 0.55 default, Stage 4 can claim half of a
-        # split line 1-to-1 before Stage 5 runs (docs/project-report.md, Section 8).
+        old = ["BEGIN", "total = subtotal + tax", "alpha beta gamma delta epsilon zeta", "end"]
+        new = [" begin ", "total = subtotal - tax", "alpha beta", "gamma delta", "epsilon zeta", "end"]
         self.assertEqual(
-            track_lines(old, new, threshold=0.75),
-            [(1, 1), (2, 2), (3, 3), (3, 4), (4, 5)],
+            track_lines(old, new),
+            [(1, 1), (2, 2), (3, 3), (3, 4), (3, 5), (4, 6)],
         )
 
     def test_command_outputs_moved_and_edited_line_mappings(self):
