@@ -1,14 +1,29 @@
 """Content similarity and candidate conflict resolution using RapidFuzz."""
 
 from rapidfuzz import fuzz
-from rapidfuzz.distance import Indel, JaroWinkler, Levenshtein
+from rapidfuzz.distance import (
+    DamerauLevenshtein,
+    Indel,
+    Jaro,
+    JaroWinkler,
+    LCSseq,
+    Levenshtein,
+    OSA,
+)
 
 SCORERS = {
     "levenshtein": Levenshtein.normalized_similarity,
+    "damerau_levenshtein": DamerauLevenshtein.normalized_similarity,
+    "osa": OSA.normalized_similarity,
     "indel": Indel.normalized_similarity,
+    "lcs_seq": LCSseq.normalized_similarity,
+    "jaro": Jaro.normalized_similarity,
     "jaro_winkler": JaroWinkler.normalized_similarity,
     "token_sort": lambda s1, s2: fuzz.token_sort_ratio(s1, s2) / 100.0,
     "token_set": lambda s1, s2: fuzz.token_set_ratio(s1, s2) / 100.0,
+    "partial_ratio": lambda s1, s2: fuzz.partial_ratio(s1, s2) / 100.0,
+    "partial_token_sort": lambda s1, s2: fuzz.partial_token_sort_ratio(s1, s2) / 100.0,
+    "qratio": lambda s1, s2: fuzz.QRatio(s1, s2) / 100.0,
     "wratio": lambda s1, s2: fuzz.WRatio(s1, s2) / 100.0,
 }
 
