@@ -56,7 +56,8 @@ def identify_fixed_lines(
 ) -> list[int]:
     """Return 1-based old line numbers deleted or modified in a bug-fix diff.
 
-    Contract: (list[str], list[str], scorer=str, threshold=float, line_tracker=LineTracker) -> list[int]
+    Contract: (list[str], list[str],
+               scorer=str, threshold=float, line_tracker=LineTracker) -> list[int]
     Requires: scorer in SCORERS; 0 <= threshold <= 1
     """
     mappings = line_tracker(old_lines, new_lines, scorer=scorer, threshold=threshold)
@@ -81,7 +82,8 @@ def trace_line_origin(
 ) -> list[dict]:
     """Trace each 1-based target line backward from start_commit using LHDiff.
 
-    Contract: (Path, str, str, list[int], scorer=str, threshold=float, line_tracker=LineTracker) -> list[dict]
+    Contract: (Path, str, str, list[int],
+               scorer=str, threshold=float, line_tracker=LineTracker) -> list[dict]
     Requires: start_commit exists in repo_path; 1-based line numbers in target_lines
     Effects: Runs git rev-list, git show, and git log subprocesses in repo_path
     """
@@ -201,7 +203,8 @@ def _trace_single_line(
 ) -> tuple[str, int]:
     """Follow one line back through history while its normalized text stays unchanged.
 
-    Contract: (list[str], int, Callable, scorer=str, threshold=float, line_tracker=LineTracker) -> tuple[str, int]
+    Contract: (list[str], int, Callable,
+               scorer=str, threshold=float, line_tracker=LineTracker) -> tuple[str, int]
     Requires: history is newest-first and non-empty; start_line is 1-based
     """
     curr_line = start_line

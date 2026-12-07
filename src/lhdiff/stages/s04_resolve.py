@@ -4,16 +4,16 @@ from .. import similarity
 
 
 def similarity_score(
-    s1,
-    s2,
-    lines1,
-    index1,
-    lines2,
-    index2,
+    s1: str,
+    s2: str,
+    lines1: list[str],
+    index1: int,
+    lines2: list[str],
+    index2: int,
     *,
     window: int = 4,
     scorer: str = "levenshtein",
-):
+) -> float:
     """Return weighted combined content (0.6) and context (0.4) similarity.
 
     Contract: (str, str, list[str], int, list[str], int, window=int, scorer=str) -> float
@@ -38,7 +38,8 @@ def resolve_candidates(
 ) -> dict:
     """Resolve Stage 3 candidates into 1-to-1 matches and remaining unmatched lines.
 
-    Contract: (list[str], list[str], dict[int, list[int]], list[int], threshold=float, scorer=str) -> dict
+    Contract: (list[str], list[str], dict[int, list[int]], list[int],
+               threshold=float, scorer=str) -> dict
     Requires: 0 <= threshold <= 1; 1-based line numbers in candidates and unmatched_new
     """
     if not 0 <= threshold <= 1:
@@ -51,11 +52,10 @@ def resolve_candidates(
         old_index = old_number - 1
         for new_number in set(shortlist) & available_new:
             new_index = new_number - 1
-            score_kwargs = {} if scorer == "levenshtein" else {"scorer": scorer}
             score = similarity_score(
                 old_lines[old_index], new_lines[new_index],
                 old_lines, old_index, new_lines, new_index,
-                **score_kwargs,
+                scorer=scorer,
             )
             if similarity.meets_threshold(score, threshold):
                 scored_pairs.append((-score, old_number, new_number))

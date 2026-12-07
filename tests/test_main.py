@@ -38,7 +38,7 @@ class ResolveCandidatesTests(unittest.TestCase):
     def test_higher_score_wins_and_other_old_line_can_use_fallback(self):
         scores = {("a", "x"): 0.9, ("a", "y"): 0.8, ("b", "x"): 0.95}
         with patch.object(
-            main, "similarity_score", side_effect=lambda old, new, *_: scores[old, new]
+            main, "similarity_score", side_effect=lambda old, new, *_, **__: scores[old, new]
         ):
             result = main.resolve_candidates(
                 ["a", "b"], ["x", "y"], {1: [1, 2], 2: [1]}, [1, 2]
