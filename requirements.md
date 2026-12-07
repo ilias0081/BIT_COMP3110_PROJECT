@@ -62,7 +62,7 @@ Implement the five stages of the LHDiff algorithm:
 ## 3. Task 2: Contributed Dataset Requirements (Current Priority)
 
 - **DS-01**: Create a folder named `dataset/` in the repository root to store all selected file pairs and their corresponding line-mapping files.
-- **DS-02**: Include **at least 5 pairs of files** (each pair representing two different versions of the same file). *(6 pairs currently exist in `old_files/` and `new_files/` and need to be organized into `dataset/`.)*
+- **DS-02**: Include **at least 5 pairs of files** (each pair representing two different versions of the same file). *(24 pairs currently exist in `dataset/`.)*
 - **DS-03**: Include **at least 50 ground-truth line mappings** across all selected file pairs, manually verified by the group (not tool-generated).
 - **DS-04**: Store the expected line-mapping information in **XML files** alongside the file pairs in `dataset/`.
 - **DS-05**: Cover different types of changes — **additions, deletions (`-1`), modifications, and movements** — whenever possible.
@@ -89,20 +89,17 @@ If attempted:
 ## 6. Current Status & Missing Items
 
 ### Completed
-- Core 5-stage LHDiff pipeline implemented in `src/lhdiff/` (`preprocessing.py`, `unix_diff.py`, `candidates.py`, `similarity.py`, `matching.py`, `main.py`, `line_splits.py`, `tracker.py`) with 48 passing unit tests.
-- 6 multi-language file pairs created in `old_files/` and `new_files/`.
+- **Task 1 (Line-Tracking Tool)**:
+  - Core 5-stage LHDiff pipeline implemented in `src/lhdiff/` with RapidFuzz integration (`matching.py`) and 53 passing unit tests.
+  - `track_lines()` emits `-1` for unmatched/deleted old lines; `track_files(old_path, new_path)` displays the 1-based `Old file line    New file line` table on screen.
+  - `README.md` updated with setup, CLI/Python run instructions, and acknowledgements (`LHDiff`, `rapidfuzz`).
+- **Task 2 (Contributed Dataset)**:
+  - `dataset/` contains 24 multi-language file pairs (C, TypeScript, Python, C++, Ruby, TSX) with 2,427 XML ground-truth mappings covering additions, deletions (`-1`), modifications, movements, and line splits.
+- **Task 3 (Evaluation Tooling)**:
+  - `src/lhdiff/evaluate.py` evaluates predictions against `*/mappings.xml` and reports Total / Correct / Incorrect / Accuracy (%) (currently 98.02% / 2,379 of 2,427 on `dataset/`).
 
-### Still Missing (Code & Dataset)
-1. **Task 2 — `dataset/` folder & XML ground-truth files (Main Priority)**:
-   - Create `dataset/` with the selected file pairs (≥ 5 pairs).
-   - Manually verify and write XML ground-truth mapping files totaling **≥ 50 line mappings** (covering additions, deletions as `-1`, modifications, and movements).
-2. **Task 1 — Tool output & interface gaps**:
-   - Update `src/lhdiff/tracker.py` so unmatched/deleted old lines are explicitly mapped to `-1` instead of omitted.
-   - Expose a callable method taking two file paths (e.g., `track_files(old_path, new_path)`) that displays the one-based old-to-new mapping table (including `-1`).
-   - Update `README.md` with execution instructions and acknowledgements of LHDiff / libraries used.
-3. **Task 3 — Evaluation tooling**:
-   - Add the instructor-provided dataset (if applicable).
-   - Build an evaluation script to parse XML ground truth, run the tracker, and compute Total / Correct / Incorrect / Accuracy (%) per dataset and combined.
-4. **Submission extras (later)**:
-   - Project report (deferred).
-   - 1-slide group member introduction PowerPoint (names + photos).
+### Still Remaining (Submission & Optional)
+1. **Instructor-provided dataset (if applicable)**: Evaluate `src/lhdiff/evaluate.py` against the instructor dataset once added.
+2. **Project report**: Document dataset selection, evaluation results, and failure/strength analysis.
+3. **Group intro slide**: 1-slide PowerPoint introducing group members (names + photos).
+4. **Bonus task (optional, +3 marks)**: Bug-introducing change detection.
