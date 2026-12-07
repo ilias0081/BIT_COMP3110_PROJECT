@@ -8,17 +8,20 @@ Language-independent source code line tracker implementing the 5-stage LHDiff ap
 BIT_COMP3110_PROJECT/
 |-- dataset/                 # File pairs (old.*, new.*) and XML ground-truth mappings
 |-- src/
-|   `-- lhdiff/
+|   |-- lhdiff/
+|   |   |-- __init__.py
+|   |   |-- similarity.py             # Shared SimHash fingerprints & context similarity
+|   |   |-- stage_01_preprocessing.py # Stage 1: Normalize lines
+|   |   |-- stage_02_unix_diff.py     # Stage 2: Detect unchanged lines using difflib
+|   |   |-- stage_03_candidates.py    # Stage 3: Hamming-distance candidate shortlisting
+|   |   |-- stage_04_matching.py      # Stage 4: Content similarity (RapidFuzz) & threshold
+|   |   |-- stage_04_resolve.py       # Stage 4: Combined scoring and conflict resolution
+|   |   |-- stage_05_line_splits.py   # Stage 5: Detect one-to-many line splits
+|   |   |-- tracker.py                # Pipeline coordinator + track_files() / CLI
+|   |   `-- evaluate.py               # Task 3 evaluation against XML ground-truth datasets
+|   `-- bonus/
 |       |-- __init__.py
-|       |-- stage_01_preprocessing.py # Stage 1: Normalize lines
-|       |-- stage_02_unix_diff.py     # Stage 2: Detect unchanged lines using difflib
-|       |-- stage_03_similarity.py    # Stage 3: SimHash fingerprints & context similarity
-|       |-- stage_03_candidates.py    # Stage 3: Hamming-distance candidate shortlisting
-|       |-- stage_04_matching.py      # Stage 4: Content similarity (RapidFuzz) & threshold
-|       |-- stage_04_resolve.py       # Stage 4: Combined scoring and conflict resolution
-|       |-- stage_05_line_splits.py   # Stage 5: Detect one-to-many line splits
-|       |-- tracker.py                # Pipeline coordinator + track_files() / CLI
-|       `-- evaluate.py               # Task 3 evaluation against XML ground-truth datasets
+|       `-- bug_finder.py             # Bonus: identify bug-introducing commits via Git history
 |-- tests/                   # Unit tests and fixtures
 |-- results/                 # Generated evaluation outputs
 `-- docs/                    # Design notes and project report
@@ -76,6 +79,14 @@ Pass a dataset directory to evaluate it alone, and use `--scorer` or
 
 ```bash
 .venv/bin/python -m unittest discover -s tests
+```
+
+## Bonus: Bug-Introducing Change Detection
+
+Trace bug-fixing commits backward through Git history using LHDiff:
+
+```bash
+.venv/bin/python -m src.bonus.bug_finder . --commit <fix_commit_hash>
 ```
 
 ## Acknowledgements

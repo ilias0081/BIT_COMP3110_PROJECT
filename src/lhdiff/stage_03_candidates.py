@@ -2,7 +2,7 @@
 
 from heapq import nsmallest
 
-from .stage_03_similarity import content_fingerprint, context_fingerprint, extract_context
+from .similarity import content_fingerprint, context_fingerprint, extract_context
 
 
 def hamming_distance(first: int, second: int) -> int:
