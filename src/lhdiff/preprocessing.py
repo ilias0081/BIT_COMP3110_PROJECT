@@ -4,10 +4,16 @@ from collections.abc import Iterable
 
 
 def normalize_line(line: str) -> str:
-    """Lowercase a line, trim its edges, and collapse whitespace to single spaces."""
+    """Return line lowercased, trimmed, with internal whitespace collapsed.
+
+    Contract: (str) -> str
+    """
     return " ".join(line.lower().split())
 
 
 def normalize_lines(lines: Iterable[str]) -> list[str]:
-    """Normalize each source line and preserve its position, including blank lines."""
+    """Normalize each source line while preserving order and blank lines.
+
+    Contract: (Iterable[str]) -> list[str]
+    """
     return [normalize_line(line) for line in lines]

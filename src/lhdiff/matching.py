@@ -29,12 +29,19 @@ SCORERS = {
 
 
 def levenshtein_distance(s1: str, s2: str) -> int:
-    """Return the Levenshtein edit distance between two strings."""
+    """Return the Levenshtein edit distance between s1 and s2.
+
+    Contract: (str, str) -> int
+    """
     return Levenshtein.distance(s1, s2)
 
 
 def content_similarity(s1: str, s2: str, *, scorer: str = "levenshtein") -> float:
-    """Return a normalized [0.0, 1.0] similarity score using RapidFuzz."""
+    """Return a normalized similarity score between s1 and s2 using RapidFuzz.
+
+    Contract: (str, str, scorer=str) -> float
+    Requires: scorer in SCORERS; returns value in [0.0, 1.0]
+    """
     if scorer not in SCORERS:
         valid = ", ".join(sorted(SCORERS))
         raise ValueError(f"Unknown scorer {scorer!r}; choose from: {valid}")
@@ -44,12 +51,20 @@ def content_similarity(s1: str, s2: str, *, scorer: str = "levenshtein") -> floa
 
 
 def meets_threshold(score: float, threshold: float = 0.75) -> bool:
-    """Return True if score meets or exceeds threshold."""
+    """Return True if score meets or exceeds threshold.
+
+    Contract: (float, float) -> bool
+    Requires: 0.0 <= threshold <= 1.0
+    """
     return score >= threshold
 
 
 def select_best_match(matches, threshold: float = 0.75):
-    """Return the highest-scoring (candidate, score) pair meeting threshold."""
+    """Return the highest-scoring (candidate, score) pair meeting threshold, or None.
+
+    Contract: (Iterable[tuple[Any, float]], float) -> tuple[Any, float] | None
+    Requires: 0.0 <= threshold <= 1.0
+    """
     best_matches = [
         match for match in matches
         if meets_threshold(match[1], threshold)

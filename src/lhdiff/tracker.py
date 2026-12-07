@@ -18,7 +18,11 @@ def track_lines(
     scorer: str = "levenshtein",
     threshold: float = 0.75,
 ) -> list[tuple[int, int]]:
-    """Return sorted 1-based mappings, using -1 for unmatched old lines."""
+    """Run the 5-stage LHDiff pipeline and return sorted 1-based mappings.
+
+    Contract: (Iterable[str], Iterable[str], scorer=str, threshold=float) -> list[tuple[int, int]]
+    Requires: scorer in SCORERS; 0 <= threshold <= 1
+    """
     old = normalize_lines(old_lines)
     new = normalize_lines(new_lines)
 
@@ -54,7 +58,12 @@ def track_files(
     scorer: str = "levenshtein",
     threshold: float = 0.75,
 ) -> list[tuple[int, int]]:
-    """Track lines between two file paths and display the mapping table."""
+    """Track lines between two file paths and display the mapping table.
+
+    Contract: (str | Path, str | Path, scorer=str, threshold=float) -> list[tuple[int, int]]
+    Requires: old_path and new_path refer to readable UTF-8 files
+    Effects: Reads files from disk and prints the 1-based mapping table to stdout
+    """
     old_lines = Path(old_path).read_text(encoding="utf-8").splitlines()
     new_lines = Path(new_path).read_text(encoding="utf-8").splitlines()
     mappings = track_lines(old_lines, new_lines, scorer=scorer, threshold=threshold)

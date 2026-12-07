@@ -11,12 +11,10 @@ def detect_line_splits(
     *,
     threshold: float = 0.75,
 ) -> dict[int, list[int]]:
-    """Return split mappings using 1-based line numbers from earlier stages.
+    """Detect 1-to-many line splits among remaining unmatched lines.
 
-    Pass normalized file contents and the line numbers still unmatched. Grow
-    each consecutive span while its content similarity strictly improves. If
-    accepted spans overlap, prefer the higher score, then the earlier old and
-    new line numbers.
+    Contract: (list[str], list[str], list[int], list[int], threshold=float) -> dict[int, list[int]]
+    Requires: 0 <= threshold <= 1; 1-based line numbers in unmatched_old/unmatched_new
     """
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must be between 0 and 1")

@@ -32,7 +32,12 @@ def _read_contributed(
 
 
 def load_xml_mappings(xml_path: Path) -> tuple[Path, Path, list[tuple[int, int]]]:
-    """Return the accepted mapping pairs from a contributed annotation file."""
+    """Load expected (old_line, new_line) pairs from a contributed XML file.
+
+    Contract: (Path) -> tuple[Path, Path, list[tuple[int, int]]]
+    Requires: xml_path exists and contains valid mapping XML
+    Effects: Reads XML file from disk
+    """
     old_path, new_path, annotations = _read_contributed(xml_path)
     return old_path, new_path, [
         (old, new) for old, targets in annotations for new in sorted(targets)
@@ -52,7 +57,12 @@ def evaluate_pair(
     scorer: str = "levenshtein",
     threshold: float = 0.55,
 ) -> dict:
-    """Evaluate track_lines() against one XML ground-truth file."""
+    """Evaluate track_lines() against one contributed XML ground-truth file.
+
+    Contract: (Path, scorer=str, threshold=float) -> dict
+    Requires: xml_path exists; scorer in SCORERS; 0 <= threshold <= 1
+    Effects: Reads XML and source files from disk
+    """
     old_path, new_path, expected = _read_contributed(xml_path)
     return _evaluate_comparison(
         xml_path.parent.name, old_path, new_path, expected, scorer=scorer, threshold=threshold
@@ -102,7 +112,12 @@ def evaluate_dataset(
     scorer: str = "levenshtein",
     threshold: float = 0.55,
 ) -> dict:
-    """Evaluate all */mappings.xml entries inside dataset_dir."""
+    """Evaluate all XML ground-truth comparisons inside dataset_dir.
+
+    Contract: (Path, scorer=str, threshold=float) -> dict
+    Requires: dataset_dir contains */mappings.xml or Eclipse *.xml files
+    Effects: Reads dataset files from disk
+    """
     xml_files = sorted(dataset_dir.glob("*/mappings.xml"))
     if xml_files:
         pairs = [
@@ -151,7 +166,11 @@ def log_experiments(
     scorer: str,
     threshold: float,
 ) -> None:
-    """Append evaluation summary rows to a CSV file."""
+    """Append evaluation summary rows to a CSV experiment log.
+
+    Contract: (Path, list[dict], scorer=str, threshold=float) -> None
+    Effects: Creates parent directories and appends rows to log_path
+    """
     log_path.parent.mkdir(parents=True, exist_ok=True)
     write_header = not log_path.exists() or log_path.stat().st_size == 0
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")

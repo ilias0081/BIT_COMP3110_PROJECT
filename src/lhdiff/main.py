@@ -14,6 +14,11 @@ def similarity_score(
     window: int = 4,
     scorer: str = "levenshtein",
 ):
+    """Return weighted combined content (0.6) and context (0.4) similarity.
+
+    Contract: (str, str, list[str], int, list[str], int, window=int, scorer=str) -> float
+    Requires: 0 <= index1 < len(lines1); 0 <= index2 < len(lines2); window >= 0
+    """
     content_score = matching.content_similarity(s1, s2, scorer=scorer)
     context_score = similarity.contextual_similarity(
         lines1, index1, lines2, index2, window=window
@@ -31,12 +36,10 @@ def resolve_candidates(
     threshold: float = 0.75,
     scorer: str = "levenshtein",
 ) -> dict:
-    """Return one-to-one matches and the remaining 1-based unmatched numbers.
+    """Resolve Stage 3 candidates into 1-to-1 matches and remaining unmatched lines.
 
-    Pass the Stage 3 candidate mapping, including old lines with empty
-    shortlists, and the full list of unmatched new lines from Stage 2.
-    Higher-scoring pairs claim lines first. Ties favor earlier old lines,
-    then earlier new lines.
+    Contract: (list[str], list[str], dict[int, list[int]], list[int], threshold=float, scorer=str) -> dict
+    Requires: 0 <= threshold <= 1; 1-based line numbers in candidates and unmatched_new
     """
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must be between 0 and 1")

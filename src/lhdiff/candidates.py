@@ -6,7 +6,11 @@ from .similarity import content_fingerprint, context_fingerprint, extract_contex
 
 
 def hamming_distance(first: int, second: int) -> int:
-    """Count differing bits in two unsigned fingerprints of the same width."""
+    """Count differing bits between two unsigned fingerprints of the same width.
+
+    Contract: (int, int) -> int
+    Requires: first >= 0 and second >= 0
+    """
     if first < 0 or second < 0:
         raise ValueError("fingerprints must be unsigned")
     return (first ^ second).bit_count()
@@ -28,11 +32,10 @@ def generate_candidates(
     *,
     k: int = 15,
 ) -> dict[int, list[int]]:
-    """Return up to k unmatched new line numbers per unmatched old line.
+    """Shortlist up to k unmatched new line numbers per unmatched old line.
 
-    Pass normalized files and the 1-based unmatched numbers from unix_diff.
-    Rank by ascending 60% content and 40% context Hamming distance, breaking
-    ties by ascending new line number. Context comes from the full file.
+    Contract: (list[str], list[str], list[int], list[int], k=int) -> dict[int, list[int]]
+    Requires: k >= 0; 1-based line numbers in unmatched_old/unmatched_new
     """
     if k < 0:
         raise ValueError("k must be non-negative")

@@ -4,8 +4,10 @@ from difflib import SequenceMatcher
 
 
 def unix_diff(old_lines: list[str], new_lines: list[str]) -> dict:
-    # Compare lines exactly; return matches and unmatched 1-based numbers.
-    # Pass normalized lines from Stage 1 when using the full pipeline.
+    """Match identical lines in order and collect unmatched 1-based line numbers.
+
+    Contract: (list[str], list[str]) -> dict[str, list]
+    """
     result = {"matches": [], "unmatched_old": [], "unmatched_new": []}
     matcher = SequenceMatcher(None, old_lines, new_lines, autojunk=False)
 
