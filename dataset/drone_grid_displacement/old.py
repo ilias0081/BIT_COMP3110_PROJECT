@@ -2,6 +2,7 @@ from typing import Sequence
 
 
 def landing_distance(commands: Sequence[int]) -> int:
+    # Track 2D grid coordinates
     x = y = 0
     vertical_step = 2
 

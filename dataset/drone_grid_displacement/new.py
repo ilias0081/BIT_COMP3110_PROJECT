@@ -20,4 +20,6 @@ def landing_distance(commands: Sequence[int]) -> int:
             x -= 1
             y += vertical_step
 
-    return isqrt(x**2 + y**2)
+    return isqrt(
+        x**2 + y**2
+    )

@@ -1,5 +1,7 @@
 static int count_eligible_scores(const int scores[], int size, int minimum_score)
 {
+    if (size <= 0)
+        return 0;
     int right = size;
     int left = 0;
     while (left < right)

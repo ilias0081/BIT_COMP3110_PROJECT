@@ -6,8 +6,15 @@ Instructor (Eclipse)
   Accuracy: 70.63%
 
 Contributed
-  File comparisons: 24
-  Ground-truth mappings: 2427
-  Correct: 2379
-  Incorrect: 48
-  Accuracy: 98.02%
+  File comparisons: 20
+  Ground-truth mappings: 1907
+  Correct: 1862
+  Incorrect: 45
+  Accuracy: 97.64%
+
+Combined
+  File comparisons: 47
+  Ground-truth mappings: 2193
+  Correct: 2064
+  Incorrect: 129
+  Accuracy: 94.12%

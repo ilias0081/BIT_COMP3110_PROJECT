@@ -1,5 +1,6 @@
 static int count_eligible_scores(const int scores[], int size, int minimum_score)
 {
+    // Binary search for first eligible score
     int left = 0;
     int right = size - 1;
     while (left <= right)

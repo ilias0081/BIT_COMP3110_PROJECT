@@ -1,4 +1,4 @@
-<TEST NAME="healthService" FILE="healthService.ts">
+<TEST NAME="health_service" FILE="healthService.ts">
   <VERSION NUMBER="1" CHECKED="TRUE">
     <LOCATION ORIG="1" NEW="1" />
     <LOCATION ORIG="2" NEW="2" />

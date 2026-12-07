@@ -84,6 +84,7 @@ export default function Hours(): ReactElement {
   );
 
   // Render.
+  const hasAnyError = Boolean(optionsError || cycles.error || preferences.error || actions.moveError);
   return <>
     <PageContainer
       className="hours-page"

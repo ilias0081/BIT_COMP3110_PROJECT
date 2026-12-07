@@ -1,4 +1,4 @@
-<TEST NAME="workflowExecutionService" FILE="workflowExecutionService.ts">
+<TEST NAME="workflow_execution_service" FILE="workflowExecutionService.ts">
   <VERSION NUMBER="1" CHECKED="TRUE">
     <LOCATION ORIG="1" NEW="1" />
     <LOCATION ORIG="2" NEW="2" />

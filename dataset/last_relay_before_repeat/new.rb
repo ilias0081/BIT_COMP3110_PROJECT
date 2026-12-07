@@ -1,4 +1,6 @@
 def follow_relays(start_id, source_ids, destination_ids, hop_budget)
+    return start_id if hop_budget <= 0
+
     routes = source_ids.zip(destination_ids).to_h
     current_relay = start_id
     remaining_hops = hop_budget

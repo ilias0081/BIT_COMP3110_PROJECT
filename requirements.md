@@ -62,7 +62,7 @@ Implement the five stages of the LHDiff algorithm:
 ## 3. Task 2: Contributed Dataset Requirements (Current Priority)
 
 - **DS-01**: Create a folder named `dataset/` in the repository root to store all selected file pairs and their corresponding line-mapping files.
-- **DS-02**: Include **at least 5 pairs of files** (each pair representing two different versions of the same file). *(24 pairs currently exist in `dataset/`.)*
+- **DS-02**: Include **at least 5 pairs of files** (each pair representing two different versions of the same file). *(20 pairs currently exist in `dataset/`.)*
 - **DS-03**: Include **at least 50 ground-truth line mappings** across all selected file pairs, manually verified by the group (not tool-generated).
 - **DS-04**: Store the expected line-mapping information in **XML files** alongside the file pairs in `dataset/`.
 - **DS-05**: Cover different types of changes — **additions, deletions (`-1`), modifications, and movements** — whenever possible.
@@ -94,12 +94,11 @@ If attempted:
   - `track_lines()` emits `-1` for unmatched/deleted old lines; `track_files(old_path, new_path)` displays the 1-based `Old file line    New file line` table on screen.
   - `README.md` updated with setup, CLI/Python run instructions, and acknowledgements (`LHDiff`, `rapidfuzz`).
 - **Task 2 (Contributed Dataset)**:
-  - `dataset/` contains 24 multi-language file pairs (C, TypeScript, Python, C++, Ruby, TSX) with 2,427 XML ground-truth mappings covering additions, deletions (`-1`), modifications, movements, and line splits.
-- **Task 3 (Evaluation Tooling)**:
-  - `src/lhdiff/evaluate.py` evaluates predictions against `*/mappings.xml` and reports Total / Correct / Incorrect / Accuracy (%) (currently 98.02% / 2,379 of 2,427 on `dataset/`).
+  - `dataset/` contains 20 multi-language file pairs (C, TypeScript, Python, C++, Ruby, TSX) with 1,907 XML ground-truth mappings covering additions, deletions (`-1`), modifications, movements, and line splits.
+- **Task 3 (Evaluation)**:
+  - `src/lhdiff/evaluate.py` evaluates predictions against both `datasets/existing/eclipseTest` (70.63% / 202 of 286) and `dataset/` (97.64% / 1,862 of 1,907); combined 94.12% (2,064 of 2,193). Results saved in `docs/task3-evaluation.txt`.
 
 ### Still Remaining (Submission & Optional)
-1. **Instructor-provided dataset (if applicable)**: Evaluate `src/lhdiff/evaluate.py` against the instructor dataset once added.
-2. **Project report**: Document dataset selection, evaluation results, and failure/strength analysis.
-3. **Group intro slide**: 1-slide PowerPoint introducing group members (names + photos).
-4. **Bonus task (optional, +3 marks)**: Bug-introducing change detection.
+1. **Project report**: Document dataset selection, evaluation results, and failure/strength analysis.
+2. **Group intro slide**: 1-slide PowerPoint introducing group members (names + photos).
+3. **Bonus task (optional, +3 marks)**: Bug-introducing change detection.

@@ -1,4 +1,6 @@
 def minimum_carousel_cost(slot_count, pickup_slot, contents):
+    if slot_count <= 0:
+        return 0
     labels = ('A', 'B', 'C')
     contents = contents.ljust(slot_count, '-')
     costs = [[float('inf')] * slot_count for _ in labels]
