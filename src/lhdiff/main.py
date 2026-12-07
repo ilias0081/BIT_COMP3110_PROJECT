@@ -3,8 +3,18 @@
 from . import matching, similarity
 
 
-def similarity_score(s1, s2, lines1, index1, lines2, index2, *, window: int = 4):
-    content_score = matching.content_similarity(s1, s2)
+def similarity_score(
+    s1,
+    s2,
+    lines1,
+    index1,
+    lines2,
+    index2,
+    *,
+    window: int = 4,
+    scorer: str = "levenshtein",
+):
+    content_score = matching.content_similarity(s1, s2, scorer=scorer)
     context_score = similarity.contextual_similarity(
         lines1, index1, lines2, index2, window=window
     )
@@ -19,6 +29,7 @@ def resolve_candidates(
     unmatched_new: list[int],
     *,
     threshold: float = 0.75,
+    scorer: str = "levenshtein",
 ) -> dict:
     """Return one-to-one matches and the remaining 1-based unmatched numbers.
 
@@ -37,9 +48,11 @@ def resolve_candidates(
         old_index = old_number - 1
         for new_number in set(shortlist) & available_new:
             new_index = new_number - 1
+            score_kwargs = {} if scorer == "levenshtein" else {"scorer": scorer}
             score = similarity_score(
                 old_lines[old_index], new_lines[new_index],
                 old_lines, old_index, new_lines, new_index,
+                **score_kwargs,
             )
             if matching.meets_threshold(score, threshold):
                 scored_pairs.append((-score, old_number, new_number))
