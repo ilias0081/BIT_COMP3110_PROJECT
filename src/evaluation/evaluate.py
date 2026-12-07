@@ -11,6 +11,20 @@ from src.lhdiff.similarity import DEFAULT_THRESHOLD, SCORERS
 from src.lhdiff.tracker import track_lines
 
 
+# --- Load ground truth from XML ---
+
+
+def _locations(version: ET.Element) -> list[tuple[int, set[int]]]:
+    """Return (orig_line, accepted_new_lines) pairs from a VERSION element, including ALT targets.
+
+    Contract: (Element) -> list[tuple[int, set[int]]]
+    """
+    return [
+        (int(row.attrib["ORIG"]), {int(target.attrib["NEW"]) for target in (row, *row.findall("ALT"))})
+        for row in version.findall("LOCATION")
+    ]
+
+
 def _read_contributed(
     xml_path: Path,
 ) -> tuple[Path, Path, list[tuple[int, set[int]]]]:
@@ -50,33 +64,7 @@ def load_xml_mappings(xml_path: Path) -> tuple[Path, Path, list[tuple[int, int]]
     ]
 
 
-def _locations(version: ET.Element) -> list[tuple[int, set[int]]]:
-    """Return (orig_line, accepted_new_lines) pairs from a VERSION element, including ALT targets.
-
-    Contract: (Element) -> list[tuple[int, set[int]]]
-    """
-    return [
-        (int(row.attrib["ORIG"]), {int(target.attrib["NEW"]) for target in (row, *row.findall("ALT"))})
-        for row in version.findall("LOCATION")
-    ]
-
-
-def evaluate_pair(
-    xml_path: Path,
-    *,
-    scorer: str = "levenshtein",
-    threshold: float = DEFAULT_THRESHOLD,
-) -> dict:
-    """Evaluate track_lines() against one contributed XML ground-truth file.
-
-    Contract: (Path, scorer=str, threshold=float) -> dict
-    Requires: xml_path exists; scorer in SCORERS; 0 <= threshold <= 1
-    Effects: Reads XML and source files from disk
-    """
-    old_path, new_path, expected = _read_contributed(xml_path)
-    return _evaluate_comparison(
-        xml_path.parent.name, old_path, new_path, expected, scorer=scorer, threshold=threshold
-    )
+# --- Score predictions against ground truth ---
 
 
 def _build_metrics(total: int, correct: int) -> dict:
@@ -93,23 +81,6 @@ def _build_metrics(total: int, correct: int) -> dict:
         "incorrect": incorrect,
         "accuracy": accuracy,
     }
-
-
-def _with_combined(summaries: list[dict]) -> list[dict]:
-    """Return summaries with a Combined row appended when there is more than one.
-
-    Contract: (list[dict]) -> list[dict]
-    """
-    rows = list(summaries)
-    if len(summaries) > 1:
-        rows.append({
-            "dataset": "Combined",
-            **_build_metrics(
-                sum(s["total"] for s in summaries),
-                sum(s["correct"] for s in summaries),
-            ),
-        })
-    return rows
 
 
 def _evaluate_comparison(name, old_path, new_path, expected, *, scorer, threshold):
@@ -129,6 +100,24 @@ def _evaluate_comparison(name, old_path, new_path, expected, *, scorer, threshol
     correct = sum(bool(predicted.get(old, {-1}) & accepted) for old, accepted in expected)
 
     return {"name": name, **_build_metrics(total, correct)}
+
+
+def evaluate_pair(
+    xml_path: Path,
+    *,
+    scorer: str = "levenshtein",
+    threshold: float = DEFAULT_THRESHOLD,
+) -> dict:
+    """Evaluate track_lines() against one contributed XML ground-truth file.
+
+    Contract: (Path, scorer=str, threshold=float) -> dict
+    Requires: xml_path exists; scorer in SCORERS; 0 <= threshold <= 1
+    Effects: Reads XML and source files from disk
+    """
+    old_path, new_path, expected = _read_contributed(xml_path)
+    return _evaluate_comparison(
+        xml_path.parent.name, old_path, new_path, expected, scorer=scorer, threshold=threshold
+    )
 
 
 def evaluate_dataset(
@@ -171,6 +160,63 @@ def evaluate_dataset(
         "pairs": pairs,
         **_build_metrics(sum(p["total"] for p in pairs), sum(p["correct"] for p in pairs)),
     }
+
+
+# --- Report and log results ---
+
+
+def _with_combined(summaries: list[dict]) -> list[dict]:
+    """Return summaries with a Combined row appended when there is more than one.
+
+    Contract: (list[dict]) -> list[dict]
+    """
+    rows = list(summaries)
+    if len(summaries) > 1:
+        rows.append({
+            "dataset": "Combined",
+            **_build_metrics(
+                sum(s["total"] for s in summaries),
+                sum(s["correct"] for s in summaries),
+            ),
+        })
+    return rows
+
+
+def format_report(
+    datasets: list[Path],
+    *,
+    scorer: str,
+    threshold: float,
+) -> tuple[str, list[dict]]:
+    """Run dataset evaluations and format the summary report text.
+
+    Contract: (list[Path], scorer=str, threshold=float) -> tuple[str, list[dict]]
+    Requires: each dataset directory exists; scorer in SCORERS; 0 <= threshold <= 1
+    Effects: Reads every XML and file pair in datasets
+    """
+    summaries = []
+    report = []
+    for ds_path in datasets:
+        result = evaluate_dataset(ds_path, scorer=scorer, threshold=threshold)
+        summaries.append(result)
+        report.append(f"\n=== {ds_path} (scorer={scorer}, threshold={threshold}) ===")
+        report.append(f"{'File Pair':<30} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
+        report.append("-" * 71)
+        for pair in result["pairs"]:
+            report.append(
+                f"{pair['name']:<30} {pair['total']:>7} {pair['correct']:>9} "
+                f"{pair['incorrect']:>11} {pair['accuracy']:>9.2f}%"
+            )
+
+    report.append("\n=== Summary ===")
+    report.append(f"{'Dataset':<22} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
+    report.append("-" * 63)
+    for s in _with_combined(summaries):
+        report.append(
+            f"{s['dataset']:<22} {s['total']:>7} {s['correct']:>9} "
+            f"{s['incorrect']:>11} {s['accuracy']:>9.2f}%"
+        )
+    return "\n".join(report).lstrip(), summaries
 
 
 def _git_commit() -> str:
@@ -229,41 +275,7 @@ def log_experiments(
             ])
 
 
-def format_report(
-    datasets: list[Path],
-    *,
-    scorer: str,
-    threshold: float,
-) -> tuple[str, list[dict]]:
-    """Run dataset evaluations and format the summary report text.
-
-    Contract: (list[Path], scorer=str, threshold=float) -> tuple[str, list[dict]]
-    Requires: each dataset directory exists; scorer in SCORERS; 0 <= threshold <= 1
-    Effects: Reads every XML and file pair in datasets
-    """
-    summaries = []
-    report = []
-    for ds_path in datasets:
-        result = evaluate_dataset(ds_path, scorer=scorer, threshold=threshold)
-        summaries.append(result)
-        report.append(f"\n=== {ds_path} (scorer={scorer}, threshold={threshold}) ===")
-        report.append(f"{'File Pair':<30} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
-        report.append("-" * 71)
-        for pair in result["pairs"]:
-            report.append(
-                f"{pair['name']:<30} {pair['total']:>7} {pair['correct']:>9} "
-                f"{pair['incorrect']:>11} {pair['accuracy']:>9.2f}%"
-            )
-
-    report.append("\n=== Summary ===")
-    report.append(f"{'Dataset':<22} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
-    report.append("-" * 63)
-    for s in _with_combined(summaries):
-        report.append(
-            f"{s['dataset']:<22} {s['total']:>7} {s['correct']:>9} "
-            f"{s['incorrect']:>11} {s['accuracy']:>9.2f}%"
-        )
-    return "\n".join(report).lstrip(), summaries
+# --- CLI ---
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -18,6 +18,48 @@ _BUG_FIX_PATTERN = re.compile(
 )
 
 
+# --- Git helpers ---
+
+
+def _run_git(repo_path: Path, args: list[str]) -> str:
+    """Run a git command in repo_path and return its stdout.
+
+    Contract: (Path, list[str]) -> str
+    Effects: Runs a git subprocess; raises CalledProcessError on failure
+    """
+    return subprocess.check_output(
+        ["git", *args],
+        cwd=repo_path,
+        text=True,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def _read_file_at_commit(repo_path: Path, commit: str, file_path: str) -> list[str] | None:
+    """Return file_path's lines at commit, or None if it does not exist there.
+
+    Contract: (Path, str, str) -> list[str] | None
+    Effects: Runs git show in repo_path
+    """
+    try:
+        content = _run_git(repo_path, ["show", f"{commit}:{file_path}"])
+        return content.splitlines()
+    except subprocess.CalledProcessError:
+        return None
+
+
+def _commit_subject(repo_path: Path, commit: str) -> str:
+    """Return the one-line subject of commit.
+
+    Contract: (Path, str) -> str
+    Effects: Runs git log in repo_path
+    """
+    return _run_git(repo_path, ["log", "-1", "--format=%s", commit]).strip()
+
+
+# --- Step 1: find bug-fix commits ---
+
+
 def is_bug_fix_commit(message: str) -> bool:
     """Return True if a commit message indicates a bug fix.
 
@@ -46,6 +88,9 @@ def find_bug_fix_commits(repo_path: Path, *, max_commits: int = 50) -> list[dict
     return fixes
 
 
+# --- Step 2: identify fixed lines with LHDiff ---
+
+
 def identify_fixed_lines(
     old_lines: list[str],
     new_lines: list[str],
@@ -68,6 +113,58 @@ def identify_fixed_lines(
         elif normalize_line(old_lines[old_num - 1]) != normalize_line(new_lines[new_num - 1]):
             fixed.add(old_num)
     return sorted(fixed)
+
+
+# --- Step 3: trace fixed lines back through history ---
+
+
+def _trace_single_line(
+    history: list[str],
+    start_line: int,
+    read_cached: Callable[[str], list[str] | None],
+    *,
+    scorer: str,
+    threshold: float,
+    line_tracker: LineTracker,
+) -> tuple[str, int]:
+    """Follow one line back through history while its normalized text stays unchanged.
+
+    Contract: (list[str], int, Callable,
+               scorer=str, threshold=float, line_tracker=LineTracker) -> tuple[str, int]
+    Requires: history is newest-first and non-empty; start_line is 1-based
+    """
+    curr_line = start_line
+    origin_commit = history[-1]
+    origin_line = curr_line
+
+    for idx in range(len(history) - 1):
+        curr_commit = history[idx]
+        prev_commit = history[idx + 1]
+        curr_lines = read_cached(curr_commit)
+        prev_lines = read_cached(prev_commit)
+        if curr_lines is None or prev_lines is None:
+            return curr_commit, curr_line
+
+        mappings = line_tracker(
+            prev_lines, curr_lines, scorer=scorer, threshold=threshold
+        )
+        reverse_map = [
+            old_num for old_num, new_num in mappings if new_num == curr_line
+        ]
+        if not reverse_map:
+            return curr_commit, curr_line
+
+        prev_line = reverse_map[0]
+        if normalize_line(prev_lines[prev_line - 1]) != normalize_line(
+            curr_lines[curr_line - 1]
+        ):
+            return curr_commit, curr_line
+
+        curr_line = prev_line
+        origin_commit = prev_commit
+        origin_line = prev_line
+
+    return origin_commit, origin_line
 
 
 def trace_line_origin(
@@ -131,6 +228,9 @@ def trace_line_origin(
     return results
 
 
+# --- Pipeline: analyze one bug-fix commit ---
+
+
 def analyze_fix_commit(
     repo_path: Path,
     fix_commit: str,
@@ -192,89 +292,7 @@ def analyze_fix_commit(
     }
 
 
-def _trace_single_line(
-    history: list[str],
-    start_line: int,
-    read_cached: Callable[[str], list[str] | None],
-    *,
-    scorer: str,
-    threshold: float,
-    line_tracker: LineTracker,
-) -> tuple[str, int]:
-    """Follow one line back through history while its normalized text stays unchanged.
-
-    Contract: (list[str], int, Callable,
-               scorer=str, threshold=float, line_tracker=LineTracker) -> tuple[str, int]
-    Requires: history is newest-first and non-empty; start_line is 1-based
-    """
-    curr_line = start_line
-    origin_commit = history[-1]
-    origin_line = curr_line
-
-    for idx in range(len(history) - 1):
-        curr_commit = history[idx]
-        prev_commit = history[idx + 1]
-        curr_lines = read_cached(curr_commit)
-        prev_lines = read_cached(prev_commit)
-        if curr_lines is None or prev_lines is None:
-            return curr_commit, curr_line
-
-        mappings = line_tracker(
-            prev_lines, curr_lines, scorer=scorer, threshold=threshold
-        )
-        reverse_map = [
-            old_num for old_num, new_num in mappings if new_num == curr_line
-        ]
-        if not reverse_map:
-            return curr_commit, curr_line
-
-        prev_line = reverse_map[0]
-        if normalize_line(prev_lines[prev_line - 1]) != normalize_line(
-            curr_lines[curr_line - 1]
-        ):
-            return curr_commit, curr_line
-
-        curr_line = prev_line
-        origin_commit = prev_commit
-        origin_line = prev_line
-
-    return origin_commit, origin_line
-
-
-def _run_git(repo_path: Path, args: list[str]) -> str:
-    """Run a git command in repo_path and return its stdout.
-
-    Contract: (Path, list[str]) -> str
-    Effects: Runs a git subprocess; raises CalledProcessError on failure
-    """
-    return subprocess.check_output(
-        ["git", *args],
-        cwd=repo_path,
-        text=True,
-        stderr=subprocess.DEVNULL,
-    )
-
-
-def _read_file_at_commit(repo_path: Path, commit: str, file_path: str) -> list[str] | None:
-    """Return file_path's lines at commit, or None if it does not exist there.
-
-    Contract: (Path, str, str) -> list[str] | None
-    Effects: Runs git show in repo_path
-    """
-    try:
-        content = _run_git(repo_path, ["show", f"{commit}:{file_path}"])
-        return content.splitlines()
-    except subprocess.CalledProcessError:
-        return None
-
-
-def _commit_subject(repo_path: Path, commit: str) -> str:
-    """Return the one-line subject of commit.
-
-    Contract: (Path, str) -> str
-    Effects: Runs git log in repo_path
-    """
-    return _run_git(repo_path, ["log", "-1", "--format=%s", commit]).strip()
+# --- CLI ---
 
 
 def main(argv: list[str] | None = None) -> int:
