@@ -63,7 +63,7 @@ mappings = track_files("dataset/count_eligible_scores/old.cpp", "dataset/count_e
 Evaluate the instructor and contributed datasets separately and save the report:
 
 ```bash
-.venv/bin/python -m src.lhdiff.evaluate --output docs/task3-evaluation.txt
+.venv/bin/python -m src.lhdiff.evaluate --log results/experiments.csv
 ```
 
 The instructor data is in `datasets/existing/eclipseTest/`. Version 1 is
