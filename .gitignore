@@ -21,3 +21,7 @@ htmlcov/
 
 # Local environment
 .env
+
+# Claude Code local config
+.claude/
+CLAUDE.local.md
