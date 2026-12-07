@@ -97,8 +97,9 @@ If attempted:
   - `dataset/` contains 20 multi-language file pairs (C, TypeScript, Python, C++, Ruby, TSX) with 1,907 XML ground-truth mappings covering additions, deletions (`-1`), modifications, movements, and line splits.
 - **Task 3 (Evaluation)**:
   - `src/lhdiff/evaluate.py` evaluates predictions against both `datasets/existing/eclipseTest` (89.51% / 256 of 286 at `levenshtein` 0.55) and `dataset/` (97.95% / 1,868 of 1,907); combined 96.85% (2,124 of 2,193). Results logged in `results/experiments.csv` and documented in `docs/project-report.md`.
+- **Bonus Task (Bug-Introducing Change Detection)**:
+  - `src/bonus/bug_finder.py` implements an SZZ-inspired detector using `track_lines()` across Git history, tested in `tests/test_bug_finder.py` and documented in `docs/project-report.md` (Section 9).
 
-### Still Remaining (Submission & Optional)
-1. **Project report**: Document dataset selection, evaluation results, and failure/strength analysis.
+### Still Remaining (Submission Only)
+1. **Project report**: Copy `docs/project-report.md` into the IEEE template and fill in group member details.
 2. **Group intro slide**: 1-slide PowerPoint introducing group members (names + photos).
-3. **Bonus task (optional, +3 marks)**: Bug-introducing change detection.

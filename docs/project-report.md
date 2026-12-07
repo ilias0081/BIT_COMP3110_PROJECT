@@ -140,7 +140,35 @@ We logged 44 experiments in `results/experiments.csv` across 13 RapidFuzz scorer
 
 ## 9. Identification of Bug-Introducing Changes (Optional - Bonus Task)
 
-*Not attempted.*
+### 9.1 Approach and Integration with LHDiff
+We extended our line-tracking tool in `src/bonus/bug_finder.py` with an SZZ-inspired bug-introducing change detector (`find_bug_fix_commits`, `identify_fixed_lines`, `trace_line_origin`, `analyze_fix_commit`) that works in three steps:
+1. **Bug-Fix Commit Detection**: Scans Git commit subjects for bug-fix keywords (`fix`, `bug`, `defect`, `issue`, `patch`, `error`, `crash`, `resolve`).
+2. **Fixed-Line Identification via LHDiff**: Compares `parent_commit:file` and `fix_commit:file` using `track_lines()`. Any old line mapped to `-1` (deleted) or mapped to a line with different normalized content (`normalize_line`) is marked as a fixed line.
+3. **Backward History Tracing**: Walks backward through each `(prev_commit, curr_commit)` pair in `git rev-list <parent_commit> -- <file>`, running `track_lines(prev_lines, curr_lines)` at each step. Unchanged or whitespace-reformatted lines that were simply moved/reordered are traced further back; the most recent commit that introduced or modified the buggy line is reported as the candidate bug-introducing commit.
+
+### 9.2 Example Walkthrough
+In a 4-commit repository (`tests/test_bug_finder.py`), commit `C2` introduces `return acc - bonus` at line 6, commit `C3` reorders `bonus = 10` above `acc = 0` without fixing the sign, and commit `C4` fixes the sign to `return acc + bonus`. Because `track_lines()` tracks lines across reorderings and whitespace changes, `analyze_fix_commit(repo, C4)` traces the modified line through `C3` back to `C2` rather than stopping at `C3`.
+
+### 9.3 Evaluation Results and Limitations
+We evaluated `analyze_fix_commit()` on 5 controlled multi-commit Git history scenarios:
+
+| Scenario | Ground Truth Detectable | Predicted | Result |
+|---|---:|---:|---|
+| Direct modification fix | Yes | Yes | Correct |
+| Bug moved/reordered before fix | Yes | Yes | Correct |
+| Deletion-only fix | Yes | Yes | Correct |
+| Whitespace-only intermediate reformat | Yes | Yes | Correct |
+| Pure-addition fix (missing guard) | No | No | Missed (SZZ limitation) |
+
+Overall, the detector correctly identified **4/5 (80.0%)** scenarios (**100%** of all 4 scenarios involving modified or deleted lines, with **0 false positives**).
+
+**Limitations**:
+- **Pure-addition fixes**: Fixes that only insert new lines (e.g., adding a missing `if b == 0: return 0` guard) leave no deleted or modified old lines to trace backward.
+- **Keyword-based commit filtering**: Commit messages without explicit fix keywords are missed unless a commit hash is passed via `--commit`.
+- **File renames**: Tracing across file renames requires `--follow` support in history traversal.
+
+### 9.4 Additional Reference
+- J. Śliwerski, T. Zimmermann, and A. Zeller, "When Do Changes Induce Fixes?," *ACM SIGSOFT Software Engineering Notes (MSR)*, 2005.
 
 ---
 
