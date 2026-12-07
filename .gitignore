@@ -17,6 +17,7 @@ htmlcov/
 # Generated results
 /results/*
 !/results/.gitkeep
+!/results/experiments.csv
 
 # Local environment
 .env

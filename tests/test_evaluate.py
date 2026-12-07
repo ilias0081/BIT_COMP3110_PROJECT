@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.lhdiff.evaluate import evaluate_dataset, evaluate_pair
+from src.lhdiff.evaluate import evaluate_dataset, evaluate_pair, log_experiments
 
 
 class EvaluateTests(unittest.TestCase):
@@ -33,6 +33,19 @@ class EvaluateTests(unittest.TestCase):
             self.assertEqual(ds_result["total"], 3)
             self.assertEqual(ds_result["correct"], 3)
             self.assertAlmostEqual(ds_result["accuracy"], 100.0)
+
+    def test_log_experiments_writes_header_and_combined_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = Path(tmp) / "experiments.csv"
+            summaries = [
+                {"dataset": "eclipseTest", "total": 10, "correct": 7, "incorrect": 3, "accuracy": 70.0},
+                {"dataset": "dataset", "total": 20, "correct": 19, "incorrect": 1, "accuracy": 95.0},
+            ]
+            log_experiments(csv_path, summaries, scorer="jaro_winkler", threshold=0.75)
+            lines = csv_path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 4)
+            self.assertTrue(lines[0].startswith("timestamp,commit,scorer,threshold,dataset,"))
+            self.assertIn(",jaro_winkler,0.75,Combined,30,26,4,86.67", lines[3])
 
 
 if __name__ == "__main__":
