@@ -50,7 +50,7 @@ def evaluate_pair(
     xml_path: Path,
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.75,
+    threshold: float = 0.55,
 ) -> dict:
     """Evaluate track_lines() against one XML ground-truth file."""
     old_path, new_path, expected = _read_contributed(xml_path)
@@ -84,7 +84,7 @@ def evaluate_dataset(
     dataset_dir: Path,
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.75,
+    threshold: float = 0.55,
 ) -> dict:
     """Evaluate all */mappings.xml entries inside dataset_dir."""
     xml_files = sorted(dataset_dir.glob("*/mappings.xml"))
@@ -201,7 +201,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, help="Also save the report to this path.")
     parser.add_argument("--log", type=Path, help="Append summary rows to a CSV log.")
     parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
-    parser.add_argument("--threshold", type=float, default=0.75)
+    parser.add_argument("--threshold", type=float, default=0.55)
     args = parser.parse_args()
 
     summaries = []
