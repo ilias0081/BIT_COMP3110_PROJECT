@@ -18,7 +18,7 @@ from rapidfuzz.distance import (
 )
 
 DEFAULT_SIMHASH_WIDTH = 32
-DEFAULT_THRESHOLD = 0.55  # tuned levenshtein operating point (see docs/project-report.md §8)
+DEFAULT_THRESHOLD = 0.55  # tuned levenshtein operating point (see docs/project-report.md, Section 4.3)
 _TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]")
 
 # Stage 4 content scorers. The pipeline default is "levenshtein"
