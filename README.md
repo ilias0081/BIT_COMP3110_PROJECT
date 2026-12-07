@@ -1,84 +1,76 @@
 # COMP 3110: Source Code Line Tracking
 
-Python project for implementing the LHDiff approach described in the project
-introduction slides.
+Language-independent source code line tracker implementing the 5-stage LHDiff approach.
 
 ## Folder structure
 
 ```text
 BIT_COMP3110_PROJECT/
-|-- old_files/               # Original versions of files to compare
-|-- new_files/               # Updated versions of the same files
+|-- dataset/                 # File pairs (old.*, new.*) and XML ground-truth mappings
 |-- src/
-|   `-- lhdiff/              # Python implementation
+|   `-- lhdiff/
 |       |-- __init__.py
-|       |-- main.py          # Coordinate matching and similarity functions
-|       |-- preprocessing.py # Normalize lines
-|       |-- unchanged.py     # Detect unchanged lines using diff
-|       |-- similarity.py    # SimHash fingerprints and context similarity
-|       |-- candidates.py    # Generate candidate line matches
-|       |-- matching.py      # Content similarity and conflict resolution
-|       |-- line_splits.py   # Detect one-to-many line mappings
-|       `-- tracker.py       # Coordinate the line-tracking pipeline
-|-- datasets/
-|   |-- existing/            # Existing evaluation datasets and expected mappings
-|   `-- contributed/         # New evaluation dataset and expected mappings
-|-- results/                # Generated line mappings and evaluation reports
-|-- tests/                  # Unit tests and fixtures
-`-- docs/                   # Design notes and project report
+|       |-- preprocessing.py # Stage 1: Normalize lines
+|       |-- unix_diff.py     # Stage 2: Detect unchanged lines using difflib
+|       |-- similarity.py    # SimHash fingerprints and cosine context similarity
+|       |-- candidates.py    # Stage 3: Hamming-distance candidate shortlisting
+|       |-- matching.py      # Stage 4: Content similarity (RapidFuzz) and thresholding
+|       |-- main.py          # Stage 4: Combined scoring and conflict resolution
+|       |-- line_splits.py   # Stage 5: Detect one-to-many line splits
+|       |-- tracker.py       # Pipeline coordinator + track_files() / CLI
+|       `-- evaluate.py      # Task 3 evaluation against XML ground-truth datasets
+|-- tests/                   # Unit tests and fixtures
+|-- results/                 # Generated evaluation outputs
+`-- docs/                    # Design notes and project report
 ```
 
-## File pairs
+## Setup
 
-Use matching relative paths in `old_files/` and `new_files/`, for example
-`old_files/example.java` and `new_files/example.java`. These folders hold input
-files; the implementation itself is Python and should remain language independent.
+Create a virtual environment and install RapidFuzz:
 
-## Planned implementation
+```bash
+python3 -m venv .venv
+.venv/bin/pip install rapidfuzz
+```
 
-1. Normalize lines and detect unchanged lines.
-2. Generate candidates using SimHash of line content and surrounding context.
-3. Resolve matches using content and context similarity.
-4. Detect line splits and output old-to-new line mappings.
-5. Evaluate against existing datasets and a contributed dataset covering at
-   least 25 file pairs with known line mappings.
+## Running the Line Tracker
 
-The slides also propose extending the tool to identify bug-introducing changes
-from bug-fix changes. That extension can be added after the core tracker works.
+### From the CLI
 
-Keep expected mappings alongside each evaluation dataset. Store generated
-predictions and evaluation summaries in `results/`.
+Display a formatted old-to-new mapping table (1-based line numbers, `-1` for unmatched/deleted old lines):
 
-No third-party dependencies have been selected yet.
+```bash
+.venv/bin/python -m src.lhdiff.tracker dataset/count_eligible_scores/old.cpp dataset/count_eligible_scores/new.cpp --table
+```
 
-## SimHash fingerprints
+Optional flags:
+- `--scorer {levenshtein,indel,jaro_winkler,token_sort,token_set,wratio}` (default: `levenshtein`)
+- `--threshold <float>` (default: `0.75`)
 
-`content_fingerprint(line, *, width=32)` hashes one normalized line.
-`context_fingerprint(context_lines, *, width=32)` hashes an iterable of
-normalized neighboring lines or a string containing those lines. For LHDiff,
-pass up to four lines before and four lines after the target line. Both
-functions are in `src/lhdiff/similarity.py`.
+### From Python
 
-Both functions ignore whitespace, group consecutive Unicode word characters
-into tokens, and keep each punctuation or other non-whitespace character as a
-separate token. Case comes from the supplied normalized text. Context combines
-the token counts for all its lines, so changing neighbor order leaves the
-fingerprint unchanged.
+```python
+from src.lhdiff.tracker import track_files
 
-Each distinct token is encoded as UTF-8 and hashed with SHAKE-256. Digest bits
-are read from the least significant bit of each byte, starting with the first
-byte. A set bit adds the token's frequency to that bit's vote, and a clear bit
-subtracts it. Positive votes set output bits. Ties and empty inputs produce
-zero bits.
+mappings = track_files("dataset/count_eligible_scores/old.cpp", "dataset/count_eligible_scores/new.cpp")
+```
 
-The result is an unsigned integer with implicit leading zeroes at the chosen
-width. Use a shared width across file versions and count the set bits in the
-XOR of two fingerprints to get their Hamming distance. Candidates shortlisted
-by Hamming distance can then be scored using Levenshtein distance and cosine
-similarity.
+## Running Evaluation
 
-For `L` input lines, `C` characters, `U` distinct tokens, and width `W`,
-tokenization and voting take `O(L + C + U × W)` time. Auxiliary space is
-`O(S + W)`, where `S` is the total number of characters in the distinct tokens.
+Evaluate accuracy against all `*/mappings.xml` pairs in `dataset/`:
 
-Run the unit tests from the repository root with `python3 -m unittest discover -s tests`.
+```bash
+.venv/bin/python -m src.lhdiff.evaluate dataset
+```
+
+## Running Unit Tests
+
+```bash
+.venv/bin/python -m unittest discover -s tests
+```
+
+## Acknowledgements
+
+- **LHDiff**: Asaduzzaman et al., *"LHDiff: A Language-Independent Hybrid Approach for Tracking Source Code Lines"* — 5-stage architecture (preprocessing, Unix diff, SimHash candidate generation, combined content/context conflict resolution, and line-split detection).
+- **RapidFuzz** (`rapidfuzz`): Used in `src/lhdiff/matching.py` for normalized Levenshtein and fuzzy string similarity scoring.
+- **Python Standard Library**: `difflib`, `hashlib` (`shake_256`), `xml.etree.ElementTree`, `unittest`.
