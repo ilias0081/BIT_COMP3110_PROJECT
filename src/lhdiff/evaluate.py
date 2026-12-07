@@ -180,7 +180,40 @@ def log_experiments(
             ])
 
 
-if __name__ == "__main__":
+def format_report(
+    datasets: list[Path],
+    *,
+    scorer: str,
+    threshold: float,
+) -> tuple[str, list[dict]]:
+    """Run dataset evaluations and format the summary report text."""
+    summaries = []
+    report = []
+    for ds_path in datasets:
+        result = evaluate_dataset(ds_path, scorer=scorer, threshold=threshold)
+        summaries.append(result)
+        report.append(f"\n=== {ds_path} (scorer={scorer}, threshold={threshold}) ===")
+        report.append(f"{'File Pair':<30} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
+        report.append("-" * 71)
+        for pair in result["pairs"]:
+            report.append(
+                f"{pair['name']:<30} {pair['total']:>7} {pair['correct']:>9} "
+                f"{pair['incorrect']:>11} {pair['accuracy']:>9.2f}%"
+            )
+
+    report.append("\n=== Summary ===")
+    report.append(f"{'Dataset':<22} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
+    report.append("-" * 63)
+    for s in _with_combined(summaries):
+        report.append(
+            f"{s['dataset']:<22} {s['total']:>7} {s['correct']:>9} "
+            f"{s['incorrect']:>11} {s['accuracy']:>9.2f}%"
+        )
+    return "\n".join(report).lstrip(), summaries
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse CLI arguments, print evaluation results, and optionally save logs."""
     import argparse
 
     parser = argparse.ArgumentParser(
@@ -198,35 +231,20 @@ if __name__ == "__main__":
     parser.add_argument("--log", type=Path, help="Append summary rows to a CSV log.")
     parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
     parser.add_argument("--threshold", type=float, default=0.55)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    summaries = []
-    report = []
-    for ds_path in args.datasets or [args.instructor, args.contributed]:
-        result = evaluate_dataset(
-            ds_path, scorer=args.scorer, threshold=args.threshold
-        )
-        summaries.append(result)
-        report.append(f"\n=== {ds_path} (scorer={args.scorer}, threshold={args.threshold}) ===")
-        report.append(f"{'File Pair':<30} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
-        report.append("-" * 71)
-        for pair in result["pairs"]:
-            report.append(
-                f"{pair['name']:<30} {pair['total']:>7} {pair['correct']:>9} "
-                f"{pair['incorrect']:>11} {pair['accuracy']:>9.2f}%"
-            )
-
-    report.append("\n=== Summary ===")
-    report.append(f"{'Dataset':<22} {'Total':>7} {'Correct':>9} {'Incorrect':>11} {'Accuracy':>10}")
-    report.append("-" * 63)
-    for s in _with_combined(summaries):
-        report.append(
-            f"{s['dataset']:<22} {s['total']:>7} {s['correct']:>9} "
-            f"{s['incorrect']:>11} {s['accuracy']:>9.2f}%"
-        )
-    output = "\n".join(report).lstrip()
+    output, summaries = format_report(
+        args.datasets or [args.instructor, args.contributed],
+        scorer=args.scorer,
+        threshold=args.threshold,
+    )
     print(output)
     if args.output:
         args.output.write_text(output + "\n", encoding="utf-8")
     if args.log:
         log_experiments(args.log, summaries, scorer=args.scorer, threshold=args.threshold)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

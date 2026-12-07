@@ -65,7 +65,8 @@ def track_files(
     return mappings
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
+    """Parse CLI arguments and display line mappings between two files."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Map source lines across two files.")
@@ -74,7 +75,7 @@ if __name__ == "__main__":
     parser.add_argument("--table", action="store_true", help="Display formatted table.")
     parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
     parser.add_argument("--threshold", type=float, default=0.75)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     try:
         if args.table:
@@ -96,3 +97,8 @@ if __name__ == "__main__":
                 print(f"{old_number}-{new_number}")
     except (OSError, UnicodeError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
