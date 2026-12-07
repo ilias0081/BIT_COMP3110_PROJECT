@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.lhdiff.similarity import SCORERS
+from src.lhdiff.similarity import DEFAULT_THRESHOLD, SCORERS
 from src.lhdiff.tracker import track_lines
 
 
@@ -55,7 +55,7 @@ def evaluate_pair(
     xml_path: Path,
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.55,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> dict:
     """Evaluate track_lines() against one contributed XML ground-truth file.
 
@@ -110,7 +110,7 @@ def evaluate_dataset(
     dataset_dir: Path,
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.55,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> dict:
     """Evaluate all XML ground-truth comparisons inside dataset_dir.
 
@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="Also save the report to this path.")
     parser.add_argument("--log", type=Path, help="Append summary rows to a CSV log.")
     parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
-    parser.add_argument("--threshold", type=float, default=0.55)
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     args = parser.parse_args(argv)
 
     output, summaries = format_report(

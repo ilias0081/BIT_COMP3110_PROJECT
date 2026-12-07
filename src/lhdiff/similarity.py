@@ -18,6 +18,7 @@ from rapidfuzz.distance import (
 )
 
 DEFAULT_SIMHASH_WIDTH = 32
+DEFAULT_THRESHOLD = 0.55  # tuned levenshtein operating point (see docs/project-report.md §8)
 _TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]")
 
 SCORERS = {
@@ -166,7 +167,7 @@ def combined_similarity(content_score: float, context_score: float) -> float:
     return 0.6 * content_score + 0.4 * context_score
 
 
-def meets_threshold(score: float, threshold: float = 0.75) -> bool:
+def meets_threshold(score: float, threshold: float = DEFAULT_THRESHOLD) -> bool:
     """Return True if score meets or exceeds threshold.
 
     Contract: (float, float) -> bool
@@ -175,7 +176,7 @@ def meets_threshold(score: float, threshold: float = 0.75) -> bool:
     return score >= threshold
 
 
-def select_best_match(matches, threshold: float = 0.75):
+def select_best_match(matches, threshold: float = DEFAULT_THRESHOLD):
     """Return the highest-scoring (candidate, score) pair meeting threshold, or None.
 
     Contract: (Iterable[tuple[Any, float]], float) -> tuple[Any, float] | None

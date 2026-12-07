@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from src.lhdiff.similarity import SCORERS
+from src.lhdiff.similarity import DEFAULT_THRESHOLD, SCORERS
 from src.lhdiff.stages.s01_preprocessing import normalize_line
 from src.lhdiff.tracker import track_lines
 
@@ -51,7 +51,7 @@ def identify_fixed_lines(
     new_lines: list[str],
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.52,
+    threshold: float = DEFAULT_THRESHOLD,
     line_tracker: LineTracker = track_lines,
 ) -> list[int]:
     """Return 1-based old line numbers deleted or modified in a bug-fix diff.
@@ -76,7 +76,7 @@ def trace_line_origin(
     target_lines: list[int],
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.52,
+    threshold: float = DEFAULT_THRESHOLD,
     line_tracker: LineTracker = track_lines,
 ) -> list[dict]:
     """Trace each 1-based target line backward from start_commit using LHDiff.
@@ -129,7 +129,7 @@ def analyze_fix_commit(
     fix_commit: str,
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.52,
+    threshold: float = DEFAULT_THRESHOLD,
     line_tracker: LineTracker = track_lines,
 ) -> dict:
     """Analyze a bug-fix commit and return candidate bug-introducing changes.
@@ -260,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commit", help="Specific bug-fix commit hash to analyze.")
     parser.add_argument("--max-commits", type=int, default=20)
     parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
-    parser.add_argument("--threshold", type=float, default=0.52)
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     args = parser.parse_args(argv)
 
     if args.commit:

@@ -53,7 +53,7 @@ Display a formatted old-to-new mapping table (1-based line numbers, `-1` for unm
 
 Optional flags:
 - `--scorer {levenshtein,indel,jaro_winkler,token_sort,token_set,wratio}` (default: `levenshtein`)
-- `--threshold <float>` (default: `0.75`)
+- `--threshold <float>` (default: `0.55`, the tuned `levenshtein` operating point)
 
 ### From Python
 

@@ -33,7 +33,7 @@ def resolve_candidates(
     candidates: dict[int, list[int]],
     unmatched_new: list[int],
     *,
-    threshold: float = 0.75,
+    threshold: float = similarity.DEFAULT_THRESHOLD,
     scorer: str = "levenshtein",
 ) -> dict:
     """Resolve Stage 3 candidates into 1-to-1 matches and remaining unmatched lines.

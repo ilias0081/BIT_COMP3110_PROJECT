@@ -17,9 +17,9 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(matching.content_similarity("", ""), 1.0)
 
     def test_meets_threshold_includes_the_threshold(self):
-        # Scores equal to the threshold qualify; lower scores do not.
-        self.assertTrue(matching.meets_threshold(0.75))
-        self.assertFalse(matching.meets_threshold(0.74))
+        # Scores equal to the default threshold qualify; lower scores do not.
+        self.assertTrue(matching.meets_threshold(matching.DEFAULT_THRESHOLD))
+        self.assertFalse(matching.meets_threshold(matching.DEFAULT_THRESHOLD - 0.01))
 
     def test_select_best_match_returns_highest_eligible_score(self):
         # The low-scoring candidate is filtered out before the best score is chosen.

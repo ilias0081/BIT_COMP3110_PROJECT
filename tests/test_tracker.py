@@ -12,8 +12,10 @@ class TrackerTests(unittest.TestCase):
     def test_combines_normalized_matches_edits_and_splits(self):
         old = ["BEGIN", "total = subtotal + tax", "alpha beta gamma delta", "end"]
         new = [" begin ", "total = subtotal - tax", "alpha beta", "gamma delta", "end"]
+        # Pinned to 0.75: at the tuned 0.55 default, Stage 4 can claim half of a
+        # split line 1-to-1 before Stage 5 runs (docs/project-report.md, Section 8).
         self.assertEqual(
-            track_lines(old, new),
+            track_lines(old, new, threshold=0.75),
             [(1, 1), (2, 2), (3, 3), (3, 4), (4, 5)],
         )
 

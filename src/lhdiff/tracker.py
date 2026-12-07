@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from pathlib import Path
 
-from .similarity import SCORERS
+from .similarity import DEFAULT_THRESHOLD, SCORERS
 from .stages.s01_preprocessing import normalize_lines
 from .stages.s02_unchanged import unix_diff
 from .stages.s03_candidates import generate_candidates
@@ -16,7 +16,7 @@ def track_lines(
     new_lines: Iterable[str],
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.75,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> list[tuple[int, int]]:
     """Run the 5-stage LHDiff pipeline and return sorted 1-based mappings.
 
@@ -56,7 +56,7 @@ def track_files(
     new_path: str | Path,
     *,
     scorer: str = "levenshtein",
-    threshold: float = 0.75,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> list[tuple[int, int]]:
     """Track lines between two file paths and display the mapping table.
 
@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("new_file", type=Path)
     parser.add_argument("--table", action="store_true", help="Display formatted table.")
     parser.add_argument("--scorer", choices=sorted(SCORERS), default="levenshtein")
-    parser.add_argument("--threshold", type=float, default=0.75)
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     args = parser.parse_args(argv)
 
     try:

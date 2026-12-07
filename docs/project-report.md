@@ -52,7 +52,7 @@ We implemented a five-stage hybrid line-tracking pipeline in Python (`src/lhdiff
 - A systematic evaluation (`src/evaluation/evaluate.py`, `results/experiments.csv`) of **44 configurations** across 13 RapidFuzz scorers and multiple acceptance thresholds on both the contributed dataset and the instructor-provided Eclipse Java benchmark.
 
 ### 5.4 Key Findings
-At the default `0.75` threshold, `levenshtein` achieved `97.64%` on our contributed dataset and `70.63%` on `eclipseTest`. Sweeping RapidFuzz scorers and thresholds revealed that **`levenshtein` at `0.52`–`0.55`** is the optimal operating point, reaching **`89.51%`–`90.21%`** on `eclipseTest`, **`97.85%`–`97.95%`** on `dataset/`, and **`96.85%`** combined.
+At the initial `0.75` threshold, `levenshtein` achieved `97.64%` on our contributed dataset and `70.63%` on `eclipseTest`. Sweeping RapidFuzz scorers and thresholds revealed that **`levenshtein` at `0.52`–`0.55`** is the optimal operating point, reaching **`89.51%`–`90.21%`** on `eclipseTest`, **`97.85%`–`97.95%`** on `dataset/`, and **`96.85%`** combined.
 
 ---
 
