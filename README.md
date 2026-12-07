@@ -52,7 +52,7 @@ Display a formatted old-to-new mapping table (1-based line numbers, `-1` for unm
 ```
 
 Optional flags:
-- `--scorer {levenshtein,indel,jaro_winkler,token_sort,token_set,wratio}` (default: `levenshtein`)
+- `--scorer <name>` (default: `levenshtein`): any of the 13 RapidFuzz scorers in `SCORERS` (`levenshtein`, `damerau_levenshtein`, `osa`, `indel`, `lcs_seq`, `jaro`, `jaro_winkler`, `token_sort`, `token_set`, `partial_ratio`, `partial_token_sort`, `qratio`, `wratio`)
 - `--threshold <float>` (default: `0.55`, the tuned `levenshtein` operating point)
 
 ### From Python
@@ -93,6 +93,8 @@ Trace bug-fixing commits backward through Git history using LHDiff:
 ```bash
 .venv/bin/python -m src.bonus.bug_finder . --commit <fix_commit_hash>
 ```
+
+It accepts the same `--scorer` and `--threshold` flags (same defaults) as the tracker.
 
 ## Acknowledgements
 
