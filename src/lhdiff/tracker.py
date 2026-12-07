@@ -3,12 +3,12 @@
 from collections.abc import Iterable
 from pathlib import Path
 
-from .stage_01_preprocessing import normalize_lines
-from .stage_02_unix_diff import unix_diff
-from .stage_03_candidates import generate_candidates
-from .stage_04_matching import SCORERS
-from .stage_04_resolve import resolve_candidates
-from .stage_05_line_splits import detect_line_splits
+from .similarity import SCORERS
+from .stages.s01_preprocessing import normalize_lines
+from .stages.s02_unchanged import unix_diff
+from .stages.s03_candidates import generate_candidates
+from .stages.s04_resolve import resolve_candidates
+from .stages.s05_line_splits import detect_line_splits
 
 
 def track_lines(

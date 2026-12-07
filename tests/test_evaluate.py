@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.lhdiff.evaluate import evaluate_dataset, evaluate_pair, log_experiments
+from src.evaluation.evaluate import evaluate_dataset, evaluate_pair, log_experiments
 
 
 class EvaluateTests(unittest.TestCase):

@@ -5,8 +5,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from src.lhdiff.stage_01_preprocessing import normalize_line
-from src.lhdiff.stage_04_matching import SCORERS
+from src.lhdiff.similarity import SCORERS
+from src.lhdiff.stages.s01_preprocessing import normalize_line
 from src.lhdiff.tracker import track_lines
 
 LineTracker = Callable[..., list[tuple[int, int]]]

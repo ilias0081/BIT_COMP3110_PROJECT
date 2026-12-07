@@ -90,13 +90,13 @@ If attempted:
 
 ### Completed
 - **Task 1 (Line-Tracking Tool)**:
-  - Core 5-stage LHDiff pipeline implemented in `src/lhdiff/` with RapidFuzz integration (`matching.py`) and 53 passing unit tests.
+  - Core 5-stage LHDiff pipeline implemented in `src/lhdiff/` (`tracker.py`, `similarity.py`, and `stages/s01..s05`) with RapidFuzz integration and 58 passing unit tests.
   - `track_lines()` emits `-1` for unmatched/deleted old lines; `track_files(old_path, new_path)` displays the 1-based `Old file line    New file line` table on screen.
   - `README.md` updated with setup, CLI/Python run instructions, and acknowledgements (`LHDiff`, `rapidfuzz`).
 - **Task 2 (Contributed Dataset)**:
   - `dataset/` contains 20 multi-language file pairs (C, TypeScript, Python, C++, Ruby, TSX) with 1,907 XML ground-truth mappings covering additions, deletions (`-1`), modifications, movements, and line splits.
 - **Task 3 (Evaluation)**:
-  - `src/lhdiff/evaluate.py` evaluates predictions against both `datasets/existing/eclipseTest` (89.51% / 256 of 286 at `levenshtein` 0.55) and `dataset/` (97.95% / 1,868 of 1,907); combined 96.85% (2,124 of 2,193). Results logged in `results/experiments.csv` and documented in `docs/project-report.md`.
+  - `src/evaluation/evaluate.py` evaluates predictions against both `datasets/existing/eclipseTest` (89.51% / 256 of 286 at `levenshtein` 0.55) and `dataset/` (97.95% / 1,868 of 1,907); combined 96.85% (2,124 of 2,193). Results logged in `results/experiments.csv` and documented in `docs/project-report.md`.
 - **Bonus Task (Bug-Introducing Change Detection)**:
   - `src/bonus/bug_finder.py` implements an SZZ-inspired detector using `track_lines()` across Git history, tested in `tests/test_bug_finder.py` and documented in `docs/project-report.md` (Section 9).
 

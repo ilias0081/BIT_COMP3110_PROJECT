@@ -7,8 +7,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .stage_04_matching import SCORERS
-from .tracker import track_lines
+from src.lhdiff.similarity import SCORERS
+from src.lhdiff.tracker import track_lines
 
 
 def _read_contributed(

@@ -2,7 +2,7 @@
 
 from heapq import nsmallest
 
-from .similarity import content_fingerprint, context_fingerprint, extract_context
+from ..similarity import content_fingerprint, context_fingerprint, extract_context
 
 
 def hamming_distance(first: int, second: int) -> int:
@@ -67,7 +67,7 @@ if __name__ == "__main__":
     import argparse
     from pathlib import Path
 
-    from .stage_02_unix_diff import unix_diff
+    from .s02_unchanged import unix_diff
 
     parser = argparse.ArgumentParser(
         description="Rank unmatched lines using SimHash and Hamming distance."

@@ -1,6 +1,6 @@
 import unittest
 
-from src.lhdiff import stage_04_matching as matching
+from src.lhdiff import similarity as matching
 
 
 class MatchingTests(unittest.TestCase):

@@ -47,9 +47,9 @@ We implemented a five-stage hybrid line-tracking pipeline in Python (`src/lhdiff
 5. **Line-Split Detection**: Concatenates consecutive unmatched new lines to detect when one original line has been split into multiple lines, while mapping remaining unmatched old lines to `-1`.
 
 ### 5.3 Main Contributions
-- A modular, language-independent Python implementation of the five-stage LHDiff pipeline (`src/lhdiff/`) with `track_files()` and CLI support outputting 1-based mappings (including `-1` for deletions), backed by 54 passing unit tests.
+- A modular, language-independent Python implementation of the five-stage LHDiff pipeline (`src/lhdiff/`) with `track_files()` and CLI support outputting 1-based mappings (including `-1` for deletions), backed by 58 passing unit tests.
 - A newly contributed, group-verified XML dataset (`dataset/`) containing **20 file pairs** and **1,907 ground-truth mappings** across 6 programming languages.
-- A systematic evaluation (`src/lhdiff/evaluate.py`, `results/experiments.csv`) of **44 configurations** across 13 RapidFuzz scorers and multiple acceptance thresholds on both the contributed dataset and the instructor-provided Eclipse Java benchmark.
+- A systematic evaluation (`src/evaluation/evaluate.py`, `results/experiments.csv`) of **44 configurations** across 13 RapidFuzz scorers and multiple acceptance thresholds on both the contributed dataset and the instructor-provided Eclipse Java benchmark.
 
 ### 5.4 Key Findings
 At the default `0.75` threshold, `levenshtein` achieved `97.64%` on our contributed dataset and `70.63%` on `eclipseTest`. Sweeping RapidFuzz scorers and thresholds revealed that **`levenshtein` at `0.52`–`0.55`** is the optimal operating point, reaching **`89.51%`–`90.21%`** on `eclipseTest`, **`97.85%`–`97.95%`** on `dataset/`, and **`96.85%`** combined.
@@ -84,22 +84,22 @@ Across all **20 file pairs**, the dataset contains **1,907 verified ground-truth
 
 ## 7. Technique Description
 
-Our tool is implemented in `src/lhdiff/` with `tracker.py` as the top-level pipeline coordinator/CLI entrypoint (`track_lines`, `track_files`), `similarity.py` as the shared fingerprinting and context-similarity helper for Stages 3–4, `evaluate.py` as the Task 3 evaluation runner, and each stage isolated into its own numbered module:
+Our tool is organized into three separated packages under `src/` (`src/lhdiff/` for the core tracker, `src/evaluation/` for Task 3 benchmarking, and `src/bonus/` for bug-introducing commit tracing). Within `src/lhdiff/`, `tracker.py` (and `__main__.py`) acts as the top-level pipeline coordinator/CLI entrypoint (`track_lines`, `track_files`), `similarity.py` consolidates the shared fingerprinting, RapidFuzz content similarity, and cosine context-similarity metrics, and `stages/` isolates each of the five stages into its own numbered module:
 
-1. **Stage 1 — Preprocessing (`stage_01_preprocessing.py`)**: `normalize_lines()` strips leading/trailing whitespace, collapses internal whitespace runs, and normalizes casing so cosmetic formatting edits do not hide matching lines.
-2. **Stage 2 — Unchanged-Line Detection (`stage_02_unix_diff.py`)**: `unix_diff()` uses `difflib.SequenceMatcher` to match identical normalized lines in order and collects the remaining `unmatched_old` and `unmatched_new` line numbers.
-3. **Stage 3 — SimHash Candidate Generation (`similarity.py`, `stage_03_candidates.py`)**: For every unmatched line, `content_fingerprint()` and `context_fingerprint()` build 32-bit SimHash signatures using `hashlib.shake_256` over word/punctuation tokens (with a ±4-line context window). `generate_candidates()` ranks unmatched new lines by XOR Hamming distance and selects the top $k = 15$ candidates per old line.
-4. **Stage 4 — Conflict Resolution (`stage_04_matching.py`, `stage_04_resolve.py`, `similarity.py`)**: For each `(old_line, candidate_new_line)` pair, `similarity_score()` computes:
+1. **Stage 1 — Preprocessing (`stages/s01_preprocessing.py`)**: `normalize_lines()` strips leading/trailing whitespace, collapses internal whitespace runs, and normalizes casing so cosmetic formatting edits do not hide matching lines.
+2. **Stage 2 — Unchanged-Line Detection (`stages/s02_unchanged.py`)**: `unix_diff()` uses `difflib.SequenceMatcher` to match identical normalized lines in order and collects the remaining `unmatched_old` and `unmatched_new` line numbers.
+3. **Stage 3 — SimHash Candidate Generation (`similarity.py`, `stages/s03_candidates.py`)**: For every unmatched line, `content_fingerprint()` and `context_fingerprint()` build 32-bit SimHash signatures using `hashlib.shake_256` over word/punctuation tokens (with a ±4-line context window). `generate_candidates()` ranks unmatched new lines by XOR Hamming distance and selects the top $k = 15$ candidates per old line.
+4. **Stage 4 — Conflict Resolution (`stages/s04_resolve.py`, `similarity.py`)**: For each `(old_line, candidate_new_line)` pair, `similarity_score()` computes:
    $$\text{Score} = 0.6 \times \text{ContentSimilarity}(s_1, s_2) + 0.4 \times \text{ContextualSimilarity}(c_1, c_2)$$
    where `ContentSimilarity` uses RapidFuzz (`Levenshtein.normalized_similarity` by default, with 13 selectable scorers in `SCORERS`) and `ContextualSimilarity` computes cosine similarity over shared vocabulary word-count vectors (±4 neighbors). `resolve_candidates()` greedily assigns the highest-scoring pairs meeting the acceptance threshold (`threshold`), breaking ties by earlier line numbers.
-5. **Stage 5 — Line-Split Detection & Unmatched Output (`stage_05_line_splits.py`, `tracker.py`)**: `detect_line_splits()` concatenates consecutive unmatched new lines while normalized content similarity strictly improves and exceeds the threshold, capturing one-to-many splits. Any remaining unmatched old lines are explicitly mapped to `-1`. `tracker.py` coordinates all five stages and exposes `track_files(old_path, new_path)` to display the 1-based `Old file line    New file line` table on screen.
+5. **Stage 5 — Line-Split Detection & Unmatched Output (`stages/s05_line_splits.py`, `tracker.py`)**: `detect_line_splits()` concatenates consecutive unmatched new lines while normalized content similarity strictly improves and exceeds the threshold, capturing one-to-many splits. Any remaining unmatched old lines are explicitly mapped to `-1`. `tracker.py` coordinates all five stages and exposes `track_files(old_path, new_path)` to display the 1-based `Old file line    New file line` table on screen.
 
 ---
 
 ## 8. Evaluation
 
 ### 8.1 Experimental Setup
-We evaluated our tool using `src/lhdiff/evaluate.py` against two datasets separately and combined:
+We evaluated our tool using `src/evaluation/evaluate.py` against two datasets separately and combined:
 1. **Instructor-provided dataset (`datasets/existing/eclipseTest`)**: 27 Eclipse Java file comparisons (286 ground-truth mappings).
 2. **Contributed dataset (`dataset/`)**: 20 multi-language file pairs (1,907 ground-truth mappings).
 

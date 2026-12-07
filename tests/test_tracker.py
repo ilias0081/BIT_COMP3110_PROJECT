@@ -24,7 +24,7 @@ class TrackerTests(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "src.lhdiff.tracker",
+                "src.lhdiff",
                 str(fixture / "old.txt"),
                 str(fixture / "new.txt"),
             ],

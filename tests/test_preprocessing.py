@@ -1,7 +1,7 @@
 import unittest
 
-from src.lhdiff.stage_01_preprocessing import normalize_line, normalize_lines
-from src.lhdiff.stage_02_unix_diff import unix_diff
+from src.lhdiff.stages.s01_preprocessing import normalize_line, normalize_lines
+from src.lhdiff.stages.s02_unchanged import unix_diff
 
 
 class PreprocessingTests(unittest.TestCase):

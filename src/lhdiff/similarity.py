@@ -1,4 +1,4 @@
-"""SimHash fingerprints and contextual similarity for LHDiff."""
+"""Shared SimHash, RapidFuzz content similarity, and cosine context metrics."""
 
 import math
 import re
@@ -6,16 +6,42 @@ from collections import Counter
 from collections.abc import Iterable
 from hashlib import shake_256
 
+from rapidfuzz import fuzz
+from rapidfuzz.distance import (
+    DamerauLevenshtein,
+    Indel,
+    Jaro,
+    JaroWinkler,
+    LCSseq,
+    Levenshtein,
+    OSA,
+)
+
 DEFAULT_SIMHASH_WIDTH = 32
 _TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]")
+
+SCORERS = {
+    "levenshtein": Levenshtein.normalized_similarity,
+    "damerau_levenshtein": DamerauLevenshtein.normalized_similarity,
+    "osa": OSA.normalized_similarity,
+    "indel": Indel.normalized_similarity,
+    "lcs_seq": LCSseq.normalized_similarity,
+    "jaro": Jaro.normalized_similarity,
+    "jaro_winkler": JaroWinkler.normalized_similarity,
+    "token_sort": lambda s1, s2: fuzz.token_sort_ratio(s1, s2) / 100.0,
+    "token_set": lambda s1, s2: fuzz.token_set_ratio(s1, s2) / 100.0,
+    "partial_ratio": lambda s1, s2: fuzz.partial_ratio(s1, s2) / 100.0,
+    "partial_token_sort": lambda s1, s2: fuzz.partial_token_sort_ratio(s1, s2) / 100.0,
+    "qratio": lambda s1, s2: fuzz.QRatio(s1, s2) / 100.0,
+    "wratio": lambda s1, s2: fuzz.WRatio(s1, s2) / 100.0,
+}
 
 
 def content_fingerprint(line: str, *, width: int = DEFAULT_SIMHASH_WIDTH) -> int:
     """Return the unsigned SimHash fingerprint of one normalized source line.
 
-    Use the same positive bit width when comparing fingerprints from two files.
-    The integer represents a width-bit value with implicit leading zeroes.
-    Empty or whitespace-only content returns zero.
+    Contract: (str, width=int) -> int
+    Requires: width > 0
     """
     return _simhash((line,), width)
 
@@ -23,16 +49,145 @@ def content_fingerprint(line: str, *, width: int = DEFAULT_SIMHASH_WIDTH) -> int
 def context_fingerprint(
     context_lines: Iterable[str], *, width: int = DEFAULT_SIMHASH_WIDTH
 ) -> int:
-    """Return the unsigned SimHash fingerprint of the supplied normalized neighbors.
+    """Return the unsigned SimHash fingerprint of surrounding neighbor lines.
 
-    Pass only surrounding lines, excluding the line whose context is being
-    fingerprinted. A string is treated as one block of context. Tokens are
-    counted across neighbors, independent of their order. The width and
-    empty-input behavior match ``content_fingerprint``.
+    Contract: (Iterable[str], width=int) -> int
+    Requires: width > 0
     """
     if isinstance(context_lines, str):
         context_lines = (context_lines,)
     return _simhash(context_lines, width)
+
+
+def levenshtein_distance(s1: str, s2: str) -> int:
+    """Return the Levenshtein edit distance between s1 and s2.
+
+    Contract: (str, str) -> int
+    """
+    return Levenshtein.distance(s1, s2)
+
+
+def content_similarity(s1: str, s2: str, *, scorer: str = "levenshtein") -> float:
+    """Return a normalized similarity score between s1 and s2 using RapidFuzz.
+
+    Contract: (str, str, scorer=str) -> float
+    Requires: scorer in SCORERS; returns value in [0.0, 1.0]
+    """
+    if scorer not in SCORERS:
+        valid = ", ".join(sorted(SCORERS))
+        raise ValueError(f"Unknown scorer {scorer!r}; choose from: {valid}")
+    if not s1 and not s2:
+        return 1.0
+    return float(SCORERS[scorer](s1, s2))
+
+
+def extract_context(lines: list[str], line_index: int, *, window: int = 4):
+    """Return up to `window` preceding and following neighbor lines around line_index.
+
+    Contract: (list[str], int, window=int) -> tuple[list[str], list[str]]
+    Requires: isinstance(window, int) and window >= 0
+    """
+    if isinstance(window, bool) or not isinstance(window, int):
+        raise TypeError("window must be an integer")
+    if window < 0:
+        raise ValueError("window must be non-negative")
+
+    preceding_lines = lines[max(0, line_index - window):line_index]
+    following_lines = lines[
+        line_index + 1:min(line_index + window + 1, len(lines))
+    ]
+    return preceding_lines, following_lines
+
+
+def create_vocabulary(context1: list[str], context2: list[str]) -> list[str]:
+    """Build a shared lowercase word vocabulary across two context slices.
+
+    Contract: (list[str], list[str]) -> list[str]
+    """
+    unique_words = set()
+    for line in context1 + context2:
+        unique_words.update(line.lower().split())
+    return list(unique_words)
+
+
+def create_vector(context: list[str], vocabulary: list[str]) -> list[int]:
+    """Count word occurrences of each vocabulary term in context.
+
+    Contract: (list[str], list[str]) -> list[int]
+    """
+    words = " ".join(context).lower().split()
+    return [words.count(word) for word in vocabulary]
+
+
+def cosine_similarity(vector1: list[int], vector2: list[int]) -> float:
+    """Return cosine similarity between two equal-length numeric vectors.
+
+    Contract: (list[int], list[int]) -> float
+    Requires: len(vector1) == len(vector2)
+    """
+    dot_product = sum(a * b for a, b in zip(vector1, vector2))
+    norm1 = math.sqrt(sum(x ** 2 for x in vector1))
+    norm2 = math.sqrt(sum(x ** 2 for x in vector2))
+    if norm1 == 0 or norm2 == 0:
+        return 0.0
+    return dot_product / (norm1 * norm2)
+
+
+def contextual_similarity(
+    lines1: list[str],
+    index1: int,
+    lines2: list[str],
+    index2: int,
+    *,
+    window: int = 4,
+) -> float:
+    """Compute cosine similarity between the surrounding contexts of two lines.
+
+    Contract: (list[str], int, list[str], int, window=int) -> float
+    Requires: window >= 0
+    """
+    preceding1, following1 = extract_context(lines1, index1, window=window)
+    preceding2, following2 = extract_context(lines2, index2, window=window)
+
+    context1 = preceding1 + following1
+    context2 = preceding2 + following2
+    vocabulary = create_vocabulary(context1, context2)
+
+    vector1 = create_vector(context1, vocabulary)
+    vector2 = create_vector(context2, vocabulary)
+    return cosine_similarity(vector1, vector2)
+
+
+def combined_similarity(content_score: float, context_score: float) -> float:
+    """Combine content (0.6) and context (0.4) similarity scores.
+
+    Contract: (float, float) -> float
+    """
+    return 0.6 * content_score + 0.4 * context_score
+
+
+def meets_threshold(score: float, threshold: float = 0.75) -> bool:
+    """Return True if score meets or exceeds threshold.
+
+    Contract: (float, float) -> bool
+    Requires: 0.0 <= threshold <= 1.0
+    """
+    return score >= threshold
+
+
+def select_best_match(matches, threshold: float = 0.75):
+    """Return the highest-scoring (candidate, score) pair meeting threshold, or None.
+
+    Contract: (Iterable[tuple[Any, float]], float) -> tuple[Any, float] | None
+    Requires: 0.0 <= threshold <= 1.0
+    """
+    best_matches = [
+        match for match in matches
+        if meets_threshold(match[1], threshold)
+    ]
+    if not best_matches:
+        return None
+    return max(best_matches, key=lambda match: match[1])
 
 
 def _simhash(lines: Iterable[str], width: int) -> int:
@@ -64,106 +219,3 @@ def _simhash(lines: Iterable[str], width: int) -> int:
             byte_index, offset = divmod(bit, 8)
             fingerprint[byte_index] |= 1 << offset
     return int.from_bytes(fingerprint, "little")
-
-
-# Using cosine similarity for conflicts
-
-def extract_context(lines, line_index, *, window: int = 4):
-    if isinstance(window, bool) or not isinstance(window, int):
-        raise TypeError("window must be an integer")
-    if window < 0:
-        raise ValueError("window must be non-negative")
-
-    preceding_lines = lines[max(0, line_index - window):line_index]
-    following_lines = lines[
-        line_index + 1:min(line_index + window + 1, len(lines))
-    ]
-
-    return preceding_lines, following_lines
-
-#receive a list of lines and vocabulary words
-#count how many words appear in context then return an list of numbers
-def create_vector(context, vocabulary):
-
-    text = " ".join(context).lower()
-    words = text.split()
-
-    vector = []
-
-    for word in vocabulary:
-        count = words.count(word)
-        vector.append(count)
-
-    return vector
-
-
-# cosine similarity = vect1 * vect2 / ||vect1|| * ||vec2||
-def cosine_similarity(vector1, vector2):
-    dot_product = 0
-
-    for i in range(len(vector1)):
-        dot_product += vector1[i] * vector2[i]
-
-    norm1 = math.sqrt(sum(x ** 2 for x in vector1))
-    norm2 = math.sqrt(sum(x ** 2 for x in vector2))
-
-    if norm1 == 0 or norm2 == 0:
-        return 0.0
-    else:
-        return dot_product / (norm1 * norm2)
-
-# shared vocabulary
-# make sures that both contexts are measured against the same vocabulary
-def create_vocabulary(context1, context2):
-
-    combined_context = context1 + context2
-    unique_words = set()
-    for line in combined_context:
-        words = line.lower().split()
-        unique_words.update(words)
-    return list(unique_words)
-
-#make sure to use the same vocabulary for both contexts when creating vectors.
-#This ensures that the cosine similarity calculation is accurate and reflects the true similarity between the two contexts.
-def contextual_similarity(lines1, index1, lines2, index2, *, window: int = 4):
-
-    preceding1, following1 = extract_context(lines1, index1, window=window)
-    preceding2, following2 = extract_context(lines2, index2, window=window)
-
-    context1 = preceding1 + following1
-    context2 = preceding2 + following2
-
-    vocabulary = create_vocabulary(context1, context2)
-
-    vector1 = create_vector(context1, vocabulary)
-    vector2 = create_vector(context2, vocabulary)
-
-    return cosine_similarity(vector1, vector2)
-
-#combined similarity score
-def combined_similarity(content_score, context_score):
-
-    combined_score = 0.6 * content_score + 0.4 * context_score
-
-    return combined_score
-
-"""context1 = [
-    "Connect to Database",
-    "Initialize Server",
-    "Load Configuration"
-]
-
-context2 = [
-    "Connect to Database",
-    "Start Server",
-    "Load Settings"
-]
-
-vocabulary = ["connect", "database", "server", "load", "configuration"]
-# this uses the vocabulary as an vector to count how many occurrences of the word in the list
-# then makes an seperate lists of numbers for each word it returns
-
-print(create_vector(context1, vocabulary))
-print(create_vector(context2, vocabulary))
-print(cosine_similarity(create_vector(context1, vocabulary), create_vector(context2, vocabulary)))
-"""

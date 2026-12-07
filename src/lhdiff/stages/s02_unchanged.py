@@ -1,4 +1,4 @@
-# Stage 2: find unchanged lines and collect unmatched line numbers.
+"""Stage 2: find unchanged lines and collect unmatched line numbers."""
 
 from difflib import SequenceMatcher
 

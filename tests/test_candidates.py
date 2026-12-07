@@ -1,8 +1,8 @@
 import unittest
 from pathlib import Path
 
-from src.lhdiff.stage_03_candidates import generate_candidates, hamming_distance
-from src.lhdiff.stage_02_unix_diff import unix_diff
+from src.lhdiff.stages.s03_candidates import generate_candidates, hamming_distance
+from src.lhdiff.stages.s02_unchanged import unix_diff
 
 
 FIXTURES = Path(__file__).resolve().parent / "hamming_distance"

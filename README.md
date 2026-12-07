@@ -8,20 +8,25 @@ Language-independent source code line tracker implementing the 5-stage LHDiff ap
 BIT_COMP3110_PROJECT/
 |-- dataset/                 # File pairs (old.*, new.*) and XML ground-truth mappings
 |-- src/
-|   |-- lhdiff/
+|   |-- lhdiff/                      # Task 1: Core line-tracking package
+|   |   |-- __init__.py              # Exports track_lines, track_files
+|   |   |-- __main__.py              # CLI: python -m src.lhdiff
+|   |   |-- tracker.py               # Orchestrates stages 1 -> 5
+|   |   |-- similarity.py            # Shared math (SimHash, cosine, RapidFuzz scorers)
+|   |   `-- stages/                  # 5 sequential LHDiff stages
+|   |       |-- __init__.py
+|   |       |-- s01_preprocessing.py # Stage 1: Normalize lines
+|   |       |-- s02_unchanged.py     # Stage 2: Detect unchanged lines using difflib
+|   |       |-- s03_candidates.py    # Stage 3: Hamming-distance candidate shortlisting
+|   |       |-- s04_resolve.py       # Stage 4: Combined scoring and conflict resolution
+|   |       `-- s05_line_splits.py   # Stage 5: Detect one-to-many line splits
+|   |-- evaluation/                  # Task 3: Dataset evaluation & CSV logging
 |   |   |-- __init__.py
-|   |   |-- similarity.py             # Shared SimHash fingerprints & context similarity
-|   |   |-- stage_01_preprocessing.py # Stage 1: Normalize lines
-|   |   |-- stage_02_unix_diff.py     # Stage 2: Detect unchanged lines using difflib
-|   |   |-- stage_03_candidates.py    # Stage 3: Hamming-distance candidate shortlisting
-|   |   |-- stage_04_matching.py      # Stage 4: Content similarity (RapidFuzz) & threshold
-|   |   |-- stage_04_resolve.py       # Stage 4: Combined scoring and conflict resolution
-|   |   |-- stage_05_line_splits.py   # Stage 5: Detect one-to-many line splits
-|   |   |-- tracker.py                # Pipeline coordinator + track_files() / CLI
-|   |   `-- evaluate.py               # Task 3 evaluation against XML ground-truth datasets
-|   `-- bonus/
+|   |   |-- __main__.py
+|   |   `-- evaluate.py
+|   `-- bonus/                       # Bonus Task: SZZ bug-introducing change finder
 |       |-- __init__.py
-|       `-- bug_finder.py             # Bonus: identify bug-introducing commits via Git history
+|       `-- bug_finder.py
 |-- tests/                   # Unit tests and fixtures
 |-- results/                 # Generated evaluation outputs
 `-- docs/                    # Design notes and project report
@@ -43,7 +48,7 @@ python3 -m venv .venv
 Display a formatted old-to-new mapping table (1-based line numbers, `-1` for unmatched/deleted old lines):
 
 ```bash
-.venv/bin/python -m src.lhdiff.tracker dataset/count_eligible_scores/old.cpp dataset/count_eligible_scores/new.cpp --table
+.venv/bin/python -m src.lhdiff dataset/count_eligible_scores/old.cpp dataset/count_eligible_scores/new.cpp --table
 ```
 
 Optional flags:
@@ -53,7 +58,7 @@ Optional flags:
 ### From Python
 
 ```python
-from src.lhdiff.tracker import track_files
+from src.lhdiff import track_files
 
 mappings = track_files("dataset/count_eligible_scores/old.cpp", "dataset/count_eligible_scores/new.cpp")
 ```
@@ -63,7 +68,7 @@ mappings = track_files("dataset/count_eligible_scores/old.cpp", "dataset/count_e
 Evaluate the instructor and contributed datasets separately and save the report:
 
 ```bash
-.venv/bin/python -m src.lhdiff.evaluate --log results/experiments.csv
+.venv/bin/python -m src.evaluation --log results/experiments.csv
 ```
 
 The instructor data is in `datasets/existing/eclipseTest/`. Version 1 is
@@ -92,5 +97,5 @@ Trace bug-fixing commits backward through Git history using LHDiff:
 ## Acknowledgements
 
 - **LHDiff**: Asaduzzaman et al., *"LHDiff: A Language-Independent Hybrid Approach for Tracking Source Code Lines"* — 5-stage architecture (preprocessing, Unix diff, SimHash candidate generation, combined content/context conflict resolution, and line-split detection).
-- **RapidFuzz** (`rapidfuzz`): Used in `src/lhdiff/matching.py` for normalized Levenshtein and fuzzy string similarity scoring.
+- **RapidFuzz** (`rapidfuzz`): Used in `src/lhdiff/similarity.py` for normalized Levenshtein and fuzzy string similarity scoring.
 - **Python Standard Library**: `difflib`, `hashlib` (`shake_256`), `xml.etree.ElementTree`, `unittest`.

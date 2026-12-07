@@ -1,6 +1,6 @@
-"""Score and resolve Stage 3 candidates using textual similarity."""
+"""Stage 4: score and resolve Stage 3 candidates using textual similarity."""
 
-from . import stage_04_matching as matching, similarity
+from .. import similarity
 
 
 def similarity_score(
@@ -19,7 +19,7 @@ def similarity_score(
     Contract: (str, str, list[str], int, list[str], int, window=int, scorer=str) -> float
     Requires: 0 <= index1 < len(lines1); 0 <= index2 < len(lines2); window >= 0
     """
-    content_score = matching.content_similarity(s1, s2, scorer=scorer)
+    content_score = similarity.content_similarity(s1, s2, scorer=scorer)
     context_score = similarity.contextual_similarity(
         lines1, index1, lines2, index2, window=window
     )
@@ -57,7 +57,7 @@ def resolve_candidates(
                 old_lines, old_index, new_lines, new_index,
                 **score_kwargs,
             )
-            if matching.meets_threshold(score, threshold):
+            if similarity.meets_threshold(score, threshold):
                 scored_pairs.append((-score, old_number, new_number))
 
     matches = []
