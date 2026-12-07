@@ -1,6 +1,6 @@
 """Score and resolve Stage 3 candidates using textual similarity."""
 
-from . import matching, similarity
+from . import stage_04_matching as matching, stage_03_similarity as similarity
 
 
 def similarity_score(

@@ -4,7 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from src.lhdiff.similarity import (
+from src.lhdiff.stage_03_similarity import (
     DEFAULT_SIMHASH_WIDTH,
     content_fingerprint,
     context_fingerprint,
@@ -73,7 +73,7 @@ class SimHashTests(unittest.TestCase):
 
     def test_fingerprints_are_stable_across_processes(self):
         script = (
-            "from src.lhdiff.similarity import content_fingerprint, context_fingerprint\n"
+            "from src.lhdiff.stage_03_similarity import content_fingerprint, context_fingerprint\n"
             "print(content_fingerprint('total += quantity'))\n"
             "print(context_fingerprint(['total = 0', 'return total']))\n"
         )

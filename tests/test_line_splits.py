@@ -1,7 +1,7 @@
 import unittest
 
-from src.lhdiff.line_splits import detect_line_splits
-from src.lhdiff.unix_diff import unix_diff
+from src.lhdiff.stage_05_line_splits import detect_line_splits
+from src.lhdiff.stage_02_unix_diff import unix_diff
 
 
 class LineSplitTests(unittest.TestCase):

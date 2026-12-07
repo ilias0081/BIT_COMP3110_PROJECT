@@ -1,6 +1,6 @@
 """Stage 5: detect old lines that map to consecutive new lines."""
 
-from .matching import content_similarity, meets_threshold
+from .stage_04_matching import content_similarity, meets_threshold
 
 
 def detect_line_splits(

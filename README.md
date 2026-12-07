@@ -10,15 +10,15 @@ BIT_COMP3110_PROJECT/
 |-- src/
 |   `-- lhdiff/
 |       |-- __init__.py
-|       |-- preprocessing.py # Stage 1: Normalize lines
-|       |-- unix_diff.py     # Stage 2: Detect unchanged lines using difflib
-|       |-- similarity.py    # SimHash fingerprints and cosine context similarity
-|       |-- candidates.py    # Stage 3: Hamming-distance candidate shortlisting
-|       |-- matching.py      # Stage 4: Content similarity (RapidFuzz) and thresholding
-|       |-- main.py          # Stage 4: Combined scoring and conflict resolution
-|       |-- line_splits.py   # Stage 5: Detect one-to-many line splits
-|       |-- tracker.py       # Pipeline coordinator + track_files() / CLI
-|       `-- evaluate.py      # Task 3 evaluation against XML ground-truth datasets
+|       |-- stage_01_preprocessing.py # Stage 1: Normalize lines
+|       |-- stage_02_unix_diff.py     # Stage 2: Detect unchanged lines using difflib
+|       |-- stage_03_similarity.py    # Stage 3: SimHash fingerprints & context similarity
+|       |-- stage_03_candidates.py    # Stage 3: Hamming-distance candidate shortlisting
+|       |-- stage_04_matching.py      # Stage 4: Content similarity (RapidFuzz) & threshold
+|       |-- stage_04_resolve.py       # Stage 4: Combined scoring and conflict resolution
+|       |-- stage_05_line_splits.py   # Stage 5: Detect one-to-many line splits
+|       |-- tracker.py                # Pipeline coordinator + track_files() / CLI
+|       `-- evaluate.py               # Task 3 evaluation against XML ground-truth datasets
 |-- tests/                   # Unit tests and fixtures
 |-- results/                 # Generated evaluation outputs
 `-- docs/                    # Design notes and project report

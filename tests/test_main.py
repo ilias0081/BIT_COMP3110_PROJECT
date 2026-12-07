@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from src.lhdiff import main
+from src.lhdiff import stage_04_resolve as main
 
 
 class MainTests(unittest.TestCase):

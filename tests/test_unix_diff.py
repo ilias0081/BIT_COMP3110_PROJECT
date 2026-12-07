@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from src.lhdiff.unix_diff import unix_diff
+from src.lhdiff.stage_02_unix_diff import unix_diff
 
 
 class UnixDiffTests(unittest.TestCase):
